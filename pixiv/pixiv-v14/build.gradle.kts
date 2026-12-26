@@ -11,9 +11,9 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.all.pixivplus.v14"
         minSdk = 21
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         // Leading 1.4: legacy extension loaders read the API level from it.
-        versionName = "1.4.3"
+        versionName = "1.4.4"
     }
 
     compileOptions {
@@ -67,7 +67,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("tachiyomi-all.pixiv-plus-v1.4.3.apk")
+            output.outputFileName.set("tachiyomi-all.pixiv-plus-v1.4.4.apk")
         }
     }
 }
@@ -85,6 +85,7 @@ dependencies {
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 }
+
 
 
 

@@ -12,8 +12,8 @@
 | 1.6.1 增量本地运行时用例 | 内置 WebView PHPSESSID 自动回退、手动设置优先、同步写入偏好、退出后无会话 | **4/4 通过** |
 | 1.6.1 画师全集端到端网络探针 | 计划覆盖筛选方式、直达、独立详情、29 话章节、互不覆盖；在 1.6.1 构建后本机到 `www.pixiv.net` 连接超时，探针未完成 | **未完成（网络超时）**；身份/映射/特殊说明由 JUnit 覆盖 |
 | 仓库元数据校验 | 根 `scripts/verify-repo.ps1`：E-Hentai 两条 + Pixiv+ 两条的签名、包名、版本、`minSdk=21`、`extensionLib`、`contentWarning`（NSFW/MIXED）、`nsfw=1`、源 id、两套旧/新索引与图标 | **全部通过** |
-| 离线构建（1.6.4 / 1.4.3） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.4：172,841 字节，SHA-256 `26bfd0a7…e419e6`；1.4.3：176,937 字节，SHA-256 `df06d019…0890ef`；证书 `cf46498d…0cb044` |
-| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.3/4`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
+| 离线构建（1.6.5 / 1.4.4） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.5：172,841 字节，SHA-256 `a8c5465b…834aeb`；1.4.4：176,937 字节，SHA-256 `047fa685…1be59d`；证书 `cf46498d…0cb044` |
+| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.4/5`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
 | 标准 Gradle 构建（在线） | 依赖需从 Maven / Google 下载，本机下载过慢，已中止；未作为验收依据 | 未完成 |
 
 ### 测试夹具
@@ -47,6 +47,11 @@
 - 浏览方式从 11 个减到 8 个：删除发现推荐、相关推荐；搜索画师合并进画师全集。单元测试断言了新的 8 个枚举值。
 - 画师全集填昵称时返回昵称匹配的多个画师全集条目；直接填链接/UID/@账号仍返回单个画师全集。普通搜索无作品时的画师回退现在也映射为画师全集条目。
 - 发现推荐、相关推荐的实现和状态字段已从 `PixivCore` 删除。29 个单元测试通过，两个 APK 离线构建并过仓库校验；昵称搜索仍需真实登录态，**未做现网验证**。
+
+## 1.6.5 / 1.4.4（画师全集简介清理）
+
+- 删除 `buildArtistBookDescription` 的长篇「独立条目」说明；初始条目和详情刷新都改用 `buildUserDescription`（画师自己的简介 + 公开资料）。
+- 测试已改为断言不再包含 `【画师全集` 和 `/artist-book/` 文案、简介与画师资料一致；29 个单元测试通过，两个 APK 离线构建并过仓库校验。
 
 ## 未在现网验证（缺少登录 Cookie / Android 设备）
 

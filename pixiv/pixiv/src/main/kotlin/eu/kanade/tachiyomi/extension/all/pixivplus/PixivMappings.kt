@@ -169,33 +169,14 @@ internal fun buildSeriesDescription(series: PixivSeriesInfo): String = buildStri
     }
 }
 
-/**
- * Special explanation placed at the top of the standalone artist-collection entry.
- * The URL /artist-book/{uid} is intentionally different from the normal artist page
- * /users/{uid}, so both can live in the library at the same time.
- */
-internal fun buildArtistBookDescription(user: PixivUser, maxWorks: Int): String = buildString {
-    append("【画师全集 · 独立条目】\n")
-    append("本条目是为画师「").append(user.name).append("」单独生成的作品总集：")
-    append("该画师的插画、漫画与动图按作品收录，在 Mihon 里以「话」为单位呈现，每一话对应一部单独的 pixiv 作品。\n")
-    append("它与「画师主页」条目（/users/").append(user.id).append("）以及搜索/推荐里的单作品条目（/artworks/…）")
-    append("使用不同的地址（/artist-book/").append(user.id).append("），互不覆盖、互不冲突，可以同时加入书库。\n")
-    append("本条目不会改写或合并原有条目；章节标题、日期与链接仍指向原作品，阅读图片时也走各作品自己的页面。\n")
-    if (maxWorks > 0) {
-        append("当前设置「画师主页最多加载作品数」为 ").append(maxWorks).append(" 部。\n")
-    } else {
-        append("当前「画师主页最多加载作品数」为不限制（最多 100 个服务端页）。\n")
-    }
-    append("\n")
-    append(buildUserDescription(user))
-}
-
-internal fun PixivUser.toArtistBookSManga(maxWorks: Int = -1): SManga = SManga.create().apply {
+internal fun PixivUser.toArtistBookSManga(): SManga = SManga.create().apply {
     val user = this@toArtistBookSManga
     url = "/artist-book/${user.id}"
     title = "画师全集 · ${user.name.ifBlank { "用户 ${user.id}" }}"
     thumbnail_url = user.avatarBig ?: user.avatar
     author = user.name
     artist = user.name
-    description = buildArtistBookDescription(user, maxWorks)
+    // Just the normal artist profile (bio + public account info); no
+    // self-referential explanation paragraph about the /artist-book URL.
+    description = buildUserDescription(user)
 }

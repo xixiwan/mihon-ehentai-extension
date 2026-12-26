@@ -206,11 +206,10 @@ class PixivModelsTest {
     }
 
     @Test
-    fun `standalone artist book has its own identity and explicit special note`() {
+    fun `standalone artist book keeps its identity with the normal artist description`() {
         val user = parseUser(fixtureObject("user_detail.json"))!!
         val normalArtist = user.toSManga()
-        val book = user.toArtistBookSManga(300)
-        val bookWithoutLimit = user.toArtistBookSManga(0)
+        val book = user.toArtistBookSManga()
 
         assertEquals("/users/1039353", normalArtist.url)
         assertEquals("/artist-book/1039353", book.url)
@@ -222,16 +221,11 @@ class PixivModelsTest {
         assertEquals(user.avatarBig, book.thumbnail_url)
 
         val note = book.description.orEmpty()
-        assertTrue(note.startsWith("【画师全集 · 独立条目】"))
-        assertTrue(note.contains("每一话对应一部单独的 pixiv 作品"))
-        assertTrue(note.contains("/artist-book/1039353"))
-        assertTrue(note.contains("/users/1039353"))
-        assertTrue(note.contains("互不覆盖、互不冲突"))
-        assertTrue(note.contains("可以同时加入书库"))
-        assertTrue(note.contains("当前设置「画师主页最多加载作品数」为 300 部"))
+        assertEquals(buildUserDescription(user), note)
+        assertFalse(note.contains("【画师全集"))
+        assertFalse(note.contains("/artist-book/"))
         assertTrue(note.contains("账号：@igix"))
         assertTrue(note.contains("UID：1039353"))
-        assertTrue(bookWithoutLimit.description.orEmpty().contains("不限制（最多 100 个服务端页）"))
 
         val target = PixivTarget.fromStoredUrl(book.url)
         assertEquals(PixivTarget.ArtistBook("1039353"), target)

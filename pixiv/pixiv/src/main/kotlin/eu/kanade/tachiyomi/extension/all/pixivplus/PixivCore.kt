@@ -150,8 +150,7 @@ internal class PixivCore(
                 emptyList()
             }
             if (artists.isNotEmpty()) {
-                val maxWorks = prefs.maxUserWorks
-                return MangasPage(artists.map { it.toArtistBookSManga(maxWorks) }, false)
+                return MangasPage(artists.map { it.toArtistBookSManga() }, false)
             }
         }
         return MangasPage(items, result.hasNext)
@@ -428,7 +427,7 @@ internal class PixivCore(
                 }
             }
             val user = fetchUser(userId)
-            return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
+            return MangasPage(listOf(user.toArtistBookSManga()), false)
         }
 
         // A plain word is a display nickname: search artists and show one
@@ -436,13 +435,12 @@ internal class PixivCore(
         requireSession("画师全集")
         val result = searchUsers(raw, page)
         if (result.users.isNotEmpty()) {
-            val maxWorks = prefs.maxUserWorks
-            return MangasPage(result.users.map { it.toArtistBookSManga(maxWorks) }, result.hasNext)
+            return MangasPage(result.users.map { it.toArtistBookSManga() }, result.hasNext)
         }
         if (page == 1) {
             tryResolveAccount(raw)?.let { userId ->
                 val user = fetchUser(userId)
-                return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
+                return MangasPage(listOf(user.toArtistBookSManga()), false)
             }
             throw PixivException("没有找到昵称为「$raw」的画师。可以试试完整昵称，或直接填画师主页链接/UID。")
         }
@@ -563,7 +561,7 @@ internal class PixivCore(
         thumbnail_url = user.avatarBig ?: user.avatar ?: thumbnail_url
         author = user.name
         artist = user.name
-        description = buildArtistBookDescription(user, prefs.maxUserWorks)
+        description = buildUserDescription(user)
         status = SManga.UNKNOWN
         initialized = true
     }
@@ -893,7 +891,7 @@ internal class PixivCore(
         is PixivLookup.ArtistBook -> {
             val userId = lookup.userId ?: lookup.account?.let { resolveAccount(it) }
                 ?: throw PixivException("画师全集需要一个用户 ID 或 @账号。")
-            fetchUser(userId).toArtistBookSManga(prefs.maxUserWorks)
+            fetchUser(userId).toArtistBookSManga()
         }
     }
 
