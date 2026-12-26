@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 兼容版 — 2026-12-26
+
+- 新增 `Pixiv+ (1.4)`：基于 extensions-lib 1.4.4（RxJava 1 Observable API），供 Tachimanga 和旧 Tachiyomi 分支使用。
+- 与 1.6 版共用同一套站点逻辑、筛选、登录同步、画师全集等功能；两个版本源 id 相同。
+- 1.6 版同时重构为薄包装 + 共享 `PixivCore`；功能和设置不变，方便以后两边同步修复。
+- 两个版本均保持 minSdk 21（Android 5.0+），仓库索引新增 1.4 条目。
+
 ## 1.6.1 — 2026-12-26
 
 - 内置 WebView 登录同步：请求时自动读取 Mihon 内置浏览器的 PHPSESSID 作为登录态；设置页新增「从内置浏览器同步登录」按钮，可一键写入手动 Cookie。

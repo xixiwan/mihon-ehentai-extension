@@ -49,7 +49,27 @@
         ]
       },
       {
-        "name": "Pixiv+",
+        "name": "Pixiv+ (1.4)",
+        "packageName": "eu.kanade.tachiyomi.extension.all.pixivplus.v14",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/apk/tachiyomi-all.pixiv-plus-v1.4.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/icon/eu.kanade.tachiyomi.extension.all.pixivplus.v14.png"
+        },
+        "extensionLib": "1.4",
+        "versionCode": 1,
+        "versionName": "1.4.0",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": 3247493766528330448,
+            "name": "Pixiv+ (1.4)",
+            "language": "all",
+            "homeUrl": "https://www.pixiv.net"
+          }
+        ]
+      },
+      {
+        "name": "Pixiv+ (1.6)",
         "packageName": "eu.kanade.tachiyomi.extension.all.pixivplus",
         "resources": {
           "apkUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/apk/tachiyomi-all.pixiv-plus-v1.6.1.apk",
@@ -62,7 +82,7 @@
         "sources": [
           {
             "id": 3247493766528330448,
-            "name": "Pixiv+",
+            "name": "Pixiv+ (1.6)",
             "language": "all",
             "homeUrl": "https://www.pixiv.net"
           }

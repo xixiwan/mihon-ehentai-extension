@@ -49,12 +49,15 @@ function Get-ApkSignatures([string]$apk) {
 }
 
 function Get-ApkPackage([string]$apk) {
-    $line = & $aapt2 dump badging $apk | Where-Object { $_ -match "^package: name=" } | Select-Object -First 1
+    $badging = & $aapt2 dump badging $apk
+    $line = $badging | Where-Object { $_ -match "^package: name=" } | Select-Object -First 1
     if (-not $line) { throw "无法读取包信息：$apk" }
+    $sdkLine = $badging | Where-Object { $_ -match '^minSdkVersion:' } | Select-Object -First 1
     return [pscustomobject]@{
         pkg = [regex]::Match($line, "name='([^']+)'").Groups[1].Value
         versionCode = [long][regex]::Match($line, "versionCode='(\d+)'").Groups[1].Value
         versionName = [regex]::Match($line, "versionName='([^']*)'").Groups[1].Value
+        minSdk = [int][regex]::Match([string]$sdkLine, "minSdkVersion:'(\d+)'").Groups[1].Value
     }
 }
 
@@ -88,6 +91,8 @@ foreach ($ext in $extensions) {
     if ($p.versionCode -ne $ext.versionCode) { Fail "$($ext.name)：versionCode $($p.versionCode) != $($ext.versionCode)" }
     if ($p.versionName -ne $ext.versionName) { Fail "$($ext.name)：versionName $($p.versionName) != $($ext.versionName)" }
     if ($p.versionCode -eq $ext.versionCode -and $p.versionName -eq $ext.versionName) { Ok "版本 $($p.versionName) / $($p.versionCode)" }
+    if ($p.minSdk -ne 21) { Fail "$($ext.name)：minSdk $($p.minSdk) != 21" }
+    else { Ok "minSdk = 21" }
 
     $lib = Get-ApkMetaValue $apk 'tachiyomix.extensionLib'
     if ($lib -ne $ext.extensionLib) { Fail "$($ext.name)：extensionLib '$lib' != '$($ext.extensionLib)'" }

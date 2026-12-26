@@ -36,7 +36,25 @@
     ]
   },
   {
-    "name": "Pixiv+",
+    "name": "Pixiv+ (1.4)",
+    "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus.v14",
+    "apk": "tachiyomi-all.pixiv-plus-v1.4.0.apk",
+    "lang": "all",
+    "code": 1,
+    "version": "1.4.0",
+    "nsfw": 1,
+    "sources": [
+      {
+        "name": "Pixiv+ (1.4)",
+        "lang": "all",
+        "id": 3247493766528330448,
+        "baseUrl": "https://www.pixiv.net",
+        "versionId": 1
+      }
+    ]
+  },
+  {
+    "name": "Pixiv+ (1.6)",
     "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus",
     "apk": "tachiyomi-all.pixiv-plus-v1.6.1.apk",
     "lang": "all",
@@ -45,7 +63,7 @@
     "nsfw": 1,
     "sources": [
       {
-        "name": "Pixiv+",
+        "name": "Pixiv+ (1.6)",
         "lang": "all",
         "id": 3247493766528330448,
         "baseUrl": "https://www.pixiv.net",

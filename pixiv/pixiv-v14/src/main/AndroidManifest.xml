@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  extensions-lib 1.4 build of Pixiv+, for Tachimanga / old Tachiyomi forks
+  (and Mihon, which supports both 1.4 and 1.6). Same source id as the 1.6
+  build; a different applicationId allows side-by-side install for comparison.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="tachiyomi.extension" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Tachiyomi: Pixiv+">
+
+        <meta-data
+            android:name="tachiyomix.name"
+            android:value="Pixiv+ (1.4)" />
+
+        <!-- Relative to applicationId: eu.kanade.tachiyomi.extension.all.pixivplus.v14.PixivPlus -->
+        <meta-data
+            android:name="tachiyomi.extension.class"
+            android:value=".PixivPlus" />
+
+        <meta-data
+            android:name="tachiyomi.extension.nsfw"
+            android:value="1" />
+
+        <!-- ContentWarning: SAFE=0, MIXED=1, NSFW=2 -->
+        <meta-data
+            android:name="tachiyomix.contentWarning"
+            android:value="1" />
+
+        <!-- Must be in the app's supported lib versions (1.4 / 1.6). -->
+        <meta-data
+            android:name="tachiyomix.extensionLib"
+            android:value="1.4" />
+
+    </application>
+
+</manifest>

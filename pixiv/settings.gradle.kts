@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "pixiv-plus-extension"
 
 include(":pixiv")
+include(":pixiv-v14")

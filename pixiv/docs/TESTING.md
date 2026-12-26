@@ -6,13 +6,14 @@
 
 | 验证 | 内容 | 结果 |
 |---|---|---|
-| JUnit 单元测试 | **28 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/发现/画师搜索 Next 数据）、目标与快捷指令、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份/特殊说明/快捷指令 | **28/28 通过** |
+| JUnit 单元测试 | **28 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/发现/画师搜索 Next 数据）、目标与快捷指令、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份/特殊说明/快捷指令；共享 `PixivCore` 重构后重新运行 | **28/28 通过** |
 | 现网 API 冒烟探针 | 36 项：默认搜索 1/2 页、illustrations 端点、AI 排除、安全分级、宽度、日期、排行榜、最新三类、画师作品、96 部合集游标、相关推荐 init + `illust_ids[]` 编码、发现、页面、Ugoira、pixiv.me、匿名画师搜索重定向 | **36/36 通过** |
 | 源层现网运行时探针（1.6.0 基线） | 52 项：在 JVM 中用最小 `Application` / `NetworkHelper` 替身注册 Injekt，实际调用 `PixivPlus` 的 `getPopularManga` / `getLatestUpdates` / `getSearchManga`（当时 10 种模式）/ `getMangaUpdate` / `getPageList` / `imageRequest`；覆盖直达、筛选、分页、画师/合集详情、多图、Ugoira 首帧、未登录门禁等 | **52/52 通过** |
 | 1.6.1 增量本地运行时用例 | 内置 WebView PHPSESSID 自动回退、手动设置优先、同步写入偏好、退出后无会话 | **4/4 通过** |
 | 1.6.1 画师全集端到端网络探针 | 计划覆盖筛选方式、直达、独立详情、29 话章节、互不覆盖；在 1.6.1 构建后本机到 `www.pixiv.net` 连接超时，探针未完成 | **未完成（网络超时）**；身份/映射/特殊说明由 JUnit 覆盖 |
-| 仓库元数据校验 | 根 `scripts/verify-repo.ps1`：E-Hentai 两条 + Pixiv+ 的签名、包名、版本、`extensionLib`、`contentWarning`（NSFW/MIXED）、`nsfw=1`、源 id、两套旧/新索引与图标 | **全部通过** |
-| 离线构建（1.6.1） | `pixiv/scripts/build-offline.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；APK 172,841 字节；SHA-256 `11b78a87…7a15a6`；证书 `cf46498d…0cb044` |
+| 仓库元数据校验 | 根 `scripts/verify-repo.ps1`：E-Hentai 两条 + Pixiv+ 两条的签名、包名、版本、`minSdk=21`、`extensionLib`、`contentWarning`（NSFW/MIXED）、`nsfw=1`、源 id、两套旧/新索引与图标 | **全部通过** |
+| 离线构建（1.6.1 / 1.4.0） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.1：172,841 字节，SHA-256 `090bb3a6…c7399`；1.4.0：176,937 字节，SHA-256 `ddbe2856…44e81`；证书 `cf46498d…0cb044` |
+| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.0/1`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
 | 标准 Gradle 构建（在线） | 依赖需从 Maven / Google 下载，本机下载过慢，已中止；未作为验收依据 | 未完成 |
 
 ### 测试夹具
@@ -28,6 +29,7 @@
 
 - **内置浏览器 Cookie**：单元测试与本地运行时替身证明 `activeSessionId` 会优先使用手动 PHPSESSID，没有手动设置时读取 WebView 的 PHPSESSID；同步操作会写入偏好；两者都没有时 `hasSession=false`。真实 Android `CookieManager` 的读取尚未在设备上验证（JVM 运行时用的是同形状替身），需要你在 Mihon 里登录后确认设置页的同步提示与收藏/R-18 是否通过。
 - **画师全集**：已通过单元测试验证 `/artist-book/{uid}` 地址、标题 `画师全集 · …`、简介开头的 `【画师全集 · 独立条目】` 以及「互不覆盖、互不冲突」说明；`artistbook:` 快捷指令与内部 URL 解析也通过。实际网络上的 `getSearchManga` 画师全集入口与 `getMangaUpdate` 章节列表复用已验证的 `fetchUser` / `fetchAllUserWorks` / 章节映射，但 1.6.1 的这一条端到端路径因网络超时没有完整重跑。
+- **1.4 兼容版**：`Pixiv+ (1.4)` 与 1.6 版共用同一份 `PixivCore`，只在入口用 `Observable.fromCallable { runBlocking { … } }.subscribeOn(Schedulers.io())` 包装；能针对 extensions-lib 1.4.4 编译并签名。**没有在真实 Tachimanga / 旧 Tachiyomi 设备上启动验证**；1.4 运行时兼容性需真机确认。
 
 ## 未在现网验证（缺少登录 Cookie / Android 设备）
 
@@ -71,4 +73,3 @@ pwsh -NoProfile -File scripts\verify-repo.ps1
 - 匿名访问 `https://www.pixiv.net/search/users` 会被 302 到 `/?return_to=...`；所以画师搜索必须登录，代码里检测最终路径并报错。
 - `https://pixiv.me/mikapikazo` 301 到 `https://www.pixiv.net/users/96306118`。
 - 图片 CDN 在当前网络对 curl/PowerShell 有连接超时，未能在本机拉取实际图片字节；已验证生成的是带 `Referer: https://www.pixiv.net/` 的正确 `i.pximg.net` URL，Android 上的加载需要真机确认。
-
