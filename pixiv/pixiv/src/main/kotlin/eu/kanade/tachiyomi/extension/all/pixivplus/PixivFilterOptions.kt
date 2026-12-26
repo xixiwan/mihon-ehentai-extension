@@ -7,11 +7,8 @@ internal enum class BrowseMode(val label: String) {
     USER("画师作品（昵称、链接、UID 或 @账号）"),
     BOOKMARKS("用户收藏（需登录）"),
     FOLLOWING("关注动态（需登录）"),
-    DISCOVERY("发现推荐"),
     SERIES("合集系列（填链接或 ID）"),
-    USER_SEARCH("搜索画师（昵称、链接、UID 或 @账号，需登录）"),
-    RELATED("相关推荐（填作品链接或 ID）"),
-    ARTIST_BOOK("画师全集（独立总集条目）"),
+    ARTIST_BOOK("画师全集（昵称、链接、UID 或 @账号）"),
 }
 
 internal enum class ContentType(val label: String) {

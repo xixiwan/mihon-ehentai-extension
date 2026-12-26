@@ -1,6 +1,6 @@
 # Mihon 0.21 装不上扩展：原因、修复、以及 1.4 / 1.6 双版本
 
-> 2026-12-26 更新：本仓库已新增 **Pixiv+ 1.6.3**（及 1.4 兼容版；独立包名、MIXED 内容警告），详见 [`pixiv/README.md`](pixiv/README.md)。Pixiv+ 与 E-Hentai 共用同一个 `signingKey`；下面关于 E-Hentai 1.4 / 1.6 双版本的说明仍然适用。
+> 2026-12-26 更新：本仓库已新增 **Pixiv+ 1.6.4**（及 1.4 兼容版；独立包名、MIXED 内容警告），详见 [`pixiv/README.md`](pixiv/README.md)。Pixiv+ 与 E-Hentai 共用同一个 `signingKey`；下面关于 E-Hentai 1.4 / 1.6 双版本的说明仍然适用。
 
 对应 issue：[xixiwan/mihon-ehentai-extension#6](https://github.com/xixiwan/mihon-ehentai-extension/issues/6)
 
@@ -127,4 +127,5 @@ pwsh -NoProfile -File offline\verify-repo.ps1
    `Extension isn't signed with the key of …`；
 2. 装完在 浏览 → 源 里出现 `E-Hentai (EN)`，热门/搜索能出结果、能翻页；
 3. 若某次请求报 `Failed to fetch … HTTP 403`，那是 Cloudflare/UA 的问题（不是签名问题），换 UA 偏好再试。
+
 

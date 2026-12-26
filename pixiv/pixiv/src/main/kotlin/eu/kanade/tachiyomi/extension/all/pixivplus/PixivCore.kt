@@ -55,8 +55,6 @@ internal class PixivCore(
     private val userLastPages = ConcurrentHashMap<String, Int>()
     private var followingLastPage = Int.MAX_VALUE
     private var followingSession = ""
-    private var relatedSeed: String? = null
-    private var relatedNextIds: List<String> = emptyList()
 
     private data class FeedKey(
         val mode: BrowseMode,
@@ -102,11 +100,8 @@ internal class PixivCore(
                 BrowseMode.USER -> userFromFilters(pageNo, query, f)
                 BrowseMode.BOOKMARKS -> bookmarksFromFilters(pageNo, query, f)
                 BrowseMode.FOLLOWING -> followingFromFilters(pageNo, f)
-                BrowseMode.DISCOVERY -> discoveryFromFilters(pageNo, f)
                 BrowseMode.SERIES -> seriesFromFilters(query, f)
-                BrowseMode.USER_SEARCH -> userSearchFromFilters(pageNo, query, f)
-                BrowseMode.RELATED -> relatedFromFilters(pageNo, query, f)
-                BrowseMode.ARTIST_BOOK -> artistBookFromFilters(query, f)
+                BrowseMode.ARTIST_BOOK -> artistBookFromFilters(pageNo, query, f)
             }
         }
 
@@ -154,7 +149,10 @@ internal class PixivCore(
             } catch (_: Exception) {
                 emptyList()
             }
-            if (artists.isNotEmpty()) return MangasPage(artists.map { it.toSManga() }, false)
+            if (artists.isNotEmpty()) {
+                val maxWorks = prefs.maxUserWorks
+                return MangasPage(artists.map { it.toArtistBookSManga(maxWorks) }, false)
+            }
         }
         return MangasPage(items, result.hasNext)
     }
@@ -334,19 +332,6 @@ internal class PixivCore(
         return MangasPage(result.items.map { it.toSManga() }, result.hasNext)
     }
 
-    private suspend fun discoveryFromFilters(page: Int, f: PixivFilters): MangasPage {
-        val local = f.localArtworkFilter()
-        if (local.rating.requiresLogin) requireR18("R-18 发现推荐")
-        val result = pagedArtworks(
-            page = page,
-            key = FeedKey(BrowseMode.DISCOVERY, filter = local),
-            accept = { local.matches(it) },
-        ) {
-            fetchDiscoveryRawPage(local.rating)
-        }
-        return MangasPage(result.items.map { it.toSManga() }, result.hasNext)
-    }
-
     private suspend fun seriesFromFilters(query: String, f: PixivFilters): MangasPage {
         val raw = f.seriesTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
@@ -417,56 +402,12 @@ internal class PixivCore(
     private suspend fun searchUsers(term: String, page: Int): UserSearchResult =
         fetchUserSearchApi(term, page) ?: fetchUserSearchHtml(term, page)
 
-    private suspend fun userSearchFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
-        requireSession("画师搜索")
-        val term = query.trim().ifBlank { f.userTarget }
-        if (term.isBlank()) {
-            throw PixivException("搜索画师：请在顶部搜索框输入画师昵称、主页链接、UID 或 @账号。")
-        }
-        if (isExplicitUserSelector(term)) {
-            val lookup = parseUserSelector(term) ?: throw PixivException(
-                "搜索画师：无法识别「$term」。请填画师昵称、主页链接、UID 或 @账号。",
-            )
-            val user = fetchUser(resolveUserLookup(lookup))
-            return MangasPage(listOf(user.toSManga()), false)
-        }
-        val result = searchUsers(term, page)
-        if (result.users.isEmpty() && page == 1) {
-            tryResolveAccount(term)?.let { userId ->
-                return MangasPage(listOf(fetchUser(userId).toSManga()), false)
-            }
-        }
-        return MangasPage(result.users.map { it.toSManga() }, result.hasNext)
-    }
-
-    private suspend fun relatedFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
-        val raw = f.artworkTarget.ifBlank { query.trim() }
-        if (raw.isBlank()) {
-            throw PixivException(
-                "相关推荐：请在顶部搜索框填一个 pixiv 作品 ID（如 153607983），或粘贴作品链接。",
-            )
-        }
-        val lookup = parseArtworkSelector(raw) ?: throw PixivException(
-            "相关推荐：无法识别「$raw」。请填作品数字 ID 或 https://www.pixiv.net/artworks/数字 链接。",
-        )
-        val local = f.localArtworkFilter()
-        if (local.rating.requiresLogin) requireR18("按 R-18 筛选相关推荐")
-        val result = pagedArtworks(
-            page = page,
-            key = FeedKey(BrowseMode.RELATED, target = lookup.id, filter = local),
-            accept = { local.matches(it) },
-        ) { serverPage ->
-            fetchRelatedRawPage(lookup.id, serverPage)
-        }
-        return MangasPage(result.items.map { it.toSManga() }, result.hasNext)
-    }
-
     /**
      * Creates a standalone "complete works" manga entry. It deliberately uses
      * /artist-book/{uid} instead of the normal /users/{uid} artist page URL, so
      * Mihon treats the two library items independently.
      */
-    private suspend fun artistBookFromFilters(query: String, f: PixivFilters): MangasPage {
+    private suspend fun artistBookFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
         val raw = f.userTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
@@ -475,20 +416,37 @@ internal class PixivCore(
             )
         }
         val artistBookLookup = parseQueryLookup(raw) as? PixivLookup.ArtistBook
-        val userId = when {
-            artistBookLookup != null -> artistBookLookup.userId
-                ?: artistBookLookup.account?.let { resolveAccount(it) }
-                ?: throw PixivException("画师全集：无法识别用户「$raw」。")
-            isExplicitUserSelector(raw) -> {
-                val userLookup = parseUserSelector(raw) ?: throw PixivException(
-                    "画师全集：无法识别「$raw」。请填画师昵称、UID、@账号、主页链接或 artistbook:用户ID。",
-                )
-                resolveUserLookup(userLookup)
+        if (artistBookLookup != null || isExplicitUserSelector(raw)) {
+            val userId = when {
+                artistBookLookup?.userId != null -> artistBookLookup.userId!!
+                artistBookLookup?.account != null -> resolveAccount(artistBookLookup.account!!)
+                else -> {
+                    val userLookup = parseUserSelector(raw) ?: throw PixivException(
+                        "画师全集：无法识别「$raw」。请填画师昵称、UID、@账号、主页链接或 artistbook:用户ID。",
+                    )
+                    resolveUserLookup(userLookup)
+                }
             }
-            else -> resolveBareUser(raw)
+            val user = fetchUser(userId)
+            return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
         }
-        val user = fetchUser(userId)
-        return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
+
+        // A plain word is a display nickname: search artists and show one
+        // artist-book entry per match (the same entry type as the direct path).
+        requireSession("画师全集")
+        val result = searchUsers(raw, page)
+        if (result.users.isNotEmpty()) {
+            val maxWorks = prefs.maxUserWorks
+            return MangasPage(result.users.map { it.toArtistBookSManga(maxWorks) }, result.hasNext)
+        }
+        if (page == 1) {
+            tryResolveAccount(raw)?.let { userId ->
+                val user = fetchUser(userId)
+                return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
+            }
+            throw PixivException("没有找到昵称为「$raw」的画师。可以试试完整昵称，或直接填画师主页链接/UID。")
+        }
+        return MangasPage(emptyList(), false)
     }
 
     private suspend fun pagedArtworks(
@@ -1114,109 +1072,6 @@ internal class PixivCore(
         val pageInfo = body.obj("page")
         if (pageInfo?.bool("isLastPage") == true) followingLastPage = page
         val rows = body.obj("thumbnails")?.objects("illust") ?: body.objects("illusts")
-        if (rows.isEmpty()) return null
-        return rows.mapNotNull(::parseArtwork).ifEmpty { null }
-    }
-
-    private suspend fun fetchDiscoveryRawPage(rating: RatingFilter): List<PixivArtwork>? {
-        if (prefs.hasSession) {
-            val newUrl = baseUrl.toHttpUrl().newBuilder()
-                .addPathSegment("ajax")
-                .addPathSegment("discovery")
-                .addPathSegment("artworks")
-                .addQueryParameter("mode", rating.apiMode)
-                .addQueryParameter("limit", "60")
-                .addQueryParameter("lang", "zh")
-                .build()
-            try {
-                val body = apiObject(newUrl, loginContext = if (rating.requiresLogin) "发现推荐" else null)
-                val rows = body.obj("thumbnails")?.objects("illust").orEmpty()
-                if (rows.isNotEmpty()) {
-                    return rows.mapNotNull(::parseArtwork).ifEmpty { null }
-                }
-                if (rating.requiresLogin) {
-                    throw PixivException(
-                        "R-18 发现推荐为空。请确认 Pixiv 账号设置已开启「浏览 R-18 作品」，且 PHPSESSID 未过期。",
-                    )
-                }
-            } catch (e: PixivException) {
-                if (rating.requiresLogin) throw e
-                // The authenticated discovery endpoint has changed several times;
-                // keep anonymous-style discovery working as a fallback.
-            } catch (_: Exception) {
-                if (rating.requiresLogin) {
-                    throw PixivException("R-18 发现推荐请求失败，请稍后重试。")
-                }
-            }
-        } else if (rating.requiresLogin) {
-            throw PixivException(r18LoginMessage("发现推荐"))
-        }
-
-        val legacyMode = if (rating == RatingFilter.SAFE) "safe" else "all"
-        val legacyUrl = baseUrl.toHttpUrl().newBuilder()
-            .addPathSegment("ajax")
-            .addPathSegment("illust")
-            .addPathSegment("discovery")
-            .addQueryParameter("mode", legacyMode)
-            .addQueryParameter("max", "18")
-            .addQueryParameter("lang", "zh")
-            .build()
-        val legacyBody = apiObject(legacyUrl)
-        val rows = legacyBody.objects("illusts")
-        if (rows.isEmpty()) return null
-        return rows.mapNotNull(::parseArtwork).ifEmpty { null }
-    }
-
-    private suspend fun fetchRelatedRawPage(seedId: String, serverPage: Int): List<PixivArtwork>? {
-        if (serverPage <= 1) {
-            val initUrl = baseUrl.toHttpUrl().newBuilder()
-                .addPathSegment("ajax")
-                .addPathSegment("illust")
-                .addPathSegment(seedId)
-                .addPathSegment("recommend")
-                .addPathSegment("init")
-                .addQueryParameter("limit", SEARCH_RESULTS_PER_PAGE.toString())
-                .addQueryParameter("lang", "zh")
-                .build()
-            val body = apiObject(initUrl)
-            relatedSeed = seedId
-            relatedNextIds = body.arr("nextIds")?.mapNotNull { it.primitiveText() }.orEmpty()
-            val rows = body.objects("illusts")
-            if (rows.isEmpty()) return null
-            return rows.mapNotNull(::parseArtwork).ifEmpty { null }
-        }
-
-        if (relatedSeed != seedId) {
-            val initUrl = baseUrl.toHttpUrl().newBuilder()
-                .addPathSegment("ajax")
-                .addPathSegment("illust")
-                .addPathSegment(seedId)
-                .addPathSegment("recommend")
-                .addPathSegment("init")
-                .addQueryParameter("limit", SEARCH_RESULTS_PER_PAGE.toString())
-                .addQueryParameter("lang", "zh")
-                .build()
-            val body = apiObject(initUrl)
-            relatedSeed = seedId
-            relatedNextIds = body.arr("nextIds")?.mapNotNull { it.primitiveText() }.orEmpty()
-        }
-
-        val offset = (serverPage - 2) * SEARCH_RESULTS_PER_PAGE
-        if (offset < 0 || offset >= relatedNextIds.size) return null
-        val chunk = relatedNextIds.drop(offset).take(SEARCH_RESULTS_PER_PAGE)
-        if (chunk.isEmpty()) return null
-
-        val builder = baseUrl.toHttpUrl().newBuilder()
-            .addPathSegment("ajax")
-            .addPathSegment("illust")
-            .addPathSegment("recommend")
-            .addPathSegment("illusts")
-            .addQueryParameter("lang", "zh")
-        for (id in chunk) {
-            builder.addEncodedQueryParameter("illust_ids[]", id)
-        }
-        val body = apiObject(builder.build())
-        val rows = body.objects("illusts")
         if (rows.isEmpty()) return null
         return rows.mapNotNull(::parseArtwork).ifEmpty { null }
     }

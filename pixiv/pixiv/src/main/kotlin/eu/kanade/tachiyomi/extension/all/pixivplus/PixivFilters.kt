@@ -103,7 +103,7 @@ internal class PixivFilters : MutableList<Filter<*>> by mutableListOf() {
         add(rankingModeFilter)
     }
 
-    val browseMode: BrowseMode get() = BrowseMode.entries[browseModeFilter.state]
+    val browseMode: BrowseMode get() = BrowseMode.entries.getOrElse(browseModeFilter.state) { BrowseMode.SEARCH }
     val userTarget: String get() = userTargetFilter.state.trim()
     val seriesTarget: String get() = seriesTargetFilter.state.trim()
     val artworkTarget: String get() = artworkTargetFilter.state.trim()
