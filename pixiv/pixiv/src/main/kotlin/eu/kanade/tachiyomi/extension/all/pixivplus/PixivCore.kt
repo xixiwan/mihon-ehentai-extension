@@ -252,13 +252,17 @@ internal class PixivCore(
         val raw = f.userTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "画师作品：请在顶部搜索框填 pixiv 用户 ID、@账号 或 https://www.pixiv.net/users/数字 主页链接。",
+                "画师作品：请在顶部搜索框填画师昵称、UID、@账号或主页链接。",
             )
         }
-        val lookup = parseUserSelector(raw) ?: throw PixivException(
-            "画师作品：无法识别「$raw」。请填数字 UID、@账号，或 pixiv.net/users/数字 链接。",
-        )
-        val userId = resolveUserLookup(lookup)
+        val userId = if (isExplicitUserSelector(raw)) {
+            val lookup = parseUserSelector(raw) ?: throw PixivException(
+                "画师作品：无法识别「$raw」。请填画师昵称、UID、@账号或主页链接。",
+            )
+            resolveUserLookup(lookup)
+        } else {
+            resolveBareUser(raw)
+        }
         val local = f.localArtworkFilter()
         if (local.rating.requiresLogin) requireR18("按 R-18 筛选画师作品")
         val result = pagedArtworks(
@@ -274,7 +278,7 @@ internal class PixivCore(
     private suspend fun bookmarksFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
         requireSession("用户收藏")
         val queryTrim = query.trim()
-        val queryUser = queryTrim.takeIf { it.isNotBlank() }?.let(::parseUserSelector)
+        val queryUser = queryTrim.takeIf { it.isNotBlank() && isExplicitUserSelector(it) }?.let(::parseUserSelector)
         val rawTarget = f.userTarget.ifBlank { if (queryUser != null) queryTrim else "" }
         val targetId = if (rawTarget.isBlank()) {
             resolveSelfUserId()
@@ -417,9 +421,21 @@ internal class PixivCore(
         requireSession("画师搜索")
         val term = query.trim().ifBlank { f.userTarget }
         if (term.isBlank()) {
-            throw PixivException("搜索画师：请在顶部搜索框输入画师昵称。")
+            throw PixivException("搜索画师：请在顶部搜索框输入画师昵称、主页链接、UID 或 @账号。")
+        }
+        if (isExplicitUserSelector(term)) {
+            val lookup = parseUserSelector(term) ?: throw PixivException(
+                "搜索画师：无法识别「$term」。请填画师昵称、主页链接、UID 或 @账号。",
+            )
+            val user = fetchUser(resolveUserLookup(lookup))
+            return MangasPage(listOf(user.toSManga()), false)
         }
         val result = searchUsers(term, page)
+        if (result.users.isEmpty() && page == 1) {
+            tryResolveAccount(term)?.let { userId ->
+                return MangasPage(listOf(fetchUser(userId).toSManga()), false)
+            }
+        }
         return MangasPage(result.users.map { it.toSManga() }, result.hasNext)
     }
 
@@ -454,7 +470,7 @@ internal class PixivCore(
         val raw = f.userTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "画师全集：请在顶部搜索框填 pixiv 用户 ID、@账号 或主页链接；" +
+                "画师全集：请在顶部搜索框填画师昵称、UID、@账号或主页链接；" +
                     "也可以输入 artistbook:1039353 或 artistbook:@账号。",
             )
         }
@@ -463,12 +479,13 @@ internal class PixivCore(
             artistBookLookup != null -> artistBookLookup.userId
                 ?: artistBookLookup.account?.let { resolveAccount(it) }
                 ?: throw PixivException("画师全集：无法识别用户「$raw」。")
-            else -> {
+            isExplicitUserSelector(raw) -> {
                 val userLookup = parseUserSelector(raw) ?: throw PixivException(
-                    "画师全集：无法识别「$raw」。请填数字 UID、@账号、主页链接或 artistbook:用户ID。",
+                    "画师全集：无法识别「$raw」。请填画师昵称、UID、@账号、主页链接或 artistbook:用户ID。",
                 )
                 resolveUserLookup(userLookup)
             }
+            else -> resolveBareUser(raw)
         }
         val user = fetchUser(userId)
         return MangasPage(listOf(user.toArtistBookSManga(prefs.maxUserWorks)), false)
@@ -849,16 +866,59 @@ internal class PixivCore(
             ?: throw PixivException("无法解析合集 $seriesId 的资料。")
     }
 
-    private suspend fun resolveAccount(account: String): String {
+    private fun bestUserMatch(term: String, users: List<PixivUser>): PixivUser? {
+        val wanted = term.trim().removePrefix("@").lowercase()
+        return users.firstOrNull { it.account?.lowercase() == wanted || it.name.lowercase() == wanted }
+            ?: users.firstOrNull {
+                it.name.lowercase().startsWith(wanted) || it.account?.lowercase()?.startsWith(wanted) == true
+            }
+            ?: users.firstOrNull()
+    }
+
+    private suspend fun tryResolveAccount(account: String): String? {
         val url = "https://pixiv.me".toHttpUrl().newBuilder()
             .addPathSegment(account)
             .build()
         return try {
             val response = fetchText(url, htmlHeaders)
             pixivUserIdFromPath(response.finalUrl.encodedPath)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
-        } ?: throw PixivException("找不到 pixiv 账号 @$account。请改用数字用户 ID 或主页链接。")
+        }
+    }
+
+    /**
+     * A plain word can be either a display nickname or a pixiv account id.
+     * Prefer the artist-name search (logged in), then fall back to pixiv.me.
+     */
+    private suspend fun resolveBareUser(raw: String): String {
+        val term = raw.trim()
+        if (prefs.hasSession) {
+            val users = searchUsers(term, 1).users
+            bestUserMatch(term, users)?.let { return it.id }
+        }
+        tryResolveAccount(term)?.let { return it }
+        if (!prefs.hasSession) {
+            throw PixivException(
+                "找不到画师「$term」。按昵称查找需要先登录 pixiv（在设置里同步内置浏览器登录），" +
+                    "也可以直接填画师主页链接或 UID。",
+            )
+        }
+        throw PixivException("没有找到昵称为「$term」的画师。可以试试完整昵称，或直接填画师主页链接/UID。")
+    }
+
+    private suspend fun resolveAccount(account: String): String {
+        tryResolveAccount(account)?.let { return it }
+        if (prefs.hasSession) {
+            val term = account.trim().removePrefix("@")
+            if (term.isNotEmpty()) {
+                val users = searchUsers(term, 1).users
+                bestUserMatch(term, users)?.let { return it.id }
+            }
+        }
+        throw PixivException("找不到 pixiv 用户「$account」。请检查拼写，或直接粘贴画师主页链接。")
     }
 
     private suspend fun resolveUserLookup(lookup: PixivLookup): String = when (lookup) {

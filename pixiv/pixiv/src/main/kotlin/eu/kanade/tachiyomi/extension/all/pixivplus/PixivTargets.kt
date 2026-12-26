@@ -170,6 +170,24 @@ internal fun parseArtworkSelector(raw: String): PixivLookup.Illustration? =
 internal fun parseUserSelector(raw: String): PixivLookup? =
     parseLookup(raw, BareKind.USER)?.takeIf { it is PixivLookup.UserId || it is PixivLookup.UserAccount }
 
+/**
+ * True when the input clearly names a pixiv account/user (URL, @account, ID or
+ * command prefix) rather than an ordinary word that may be a display nickname.
+ * The user-facing artist modes use this to decide between nickname search and
+ * direct id/account resolution.
+ */
+internal fun isExplicitUserSelector(raw: String): Boolean {
+    val value = raw.trim()
+    if (value.isEmpty()) return false
+    return value.startsWith("@") ||
+        value.startsWith("http://", ignoreCase = true) ||
+        value.startsWith("https://", ignoreCase = true) ||
+        value.startsWith("pixiv:", ignoreCase = true) ||
+        value.contains('/') ||
+        value.all { it.isDigit() } ||
+        Regex("""^[A-Za-z]+:""").containsMatchIn(value)
+}
+
 internal fun parseSeriesSelector(raw: String): PixivLookup.Series? =
     parseLookup(raw, BareKind.SERIES) as? PixivLookup.Series
 

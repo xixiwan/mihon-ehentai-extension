@@ -6,14 +6,14 @@
 
 | 验证 | 内容 | 结果 |
 |---|---|---|
-| JUnit 单元测试 | **28 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/发现/画师搜索 Next 数据）、目标与快捷指令、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份/特殊说明/快捷指令；共享 `PixivCore` 重构后重新运行 | **28/28 通过** |
+| JUnit 单元测试 | **29 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/发现/画师搜索 Next 数据与 JSON 用户搜索）、目标与快捷指令、画师选择器、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份/特殊说明/快捷指令 | **29/29 通过** |
 | 现网 API 冒烟探针 | 36 项：默认搜索 1/2 页、illustrations 端点、AI 排除、安全分级、宽度、日期、排行榜、最新三类、画师作品、96 部合集游标、相关推荐 init + `illust_ids[]` 编码、发现、页面、Ugoira、pixiv.me、匿名画师搜索重定向 | **36/36 通过** |
 | 源层现网运行时探针（1.6.0 基线） | 52 项：在 JVM 中用最小 `Application` / `NetworkHelper` 替身注册 Injekt，实际调用 `PixivPlus` 的 `getPopularManga` / `getLatestUpdates` / `getSearchManga`（当时 10 种模式）/ `getMangaUpdate` / `getPageList` / `imageRequest`；覆盖直达、筛选、分页、画师/合集详情、多图、Ugoira 首帧、未登录门禁等 | **52/52 通过** |
 | 1.6.1 增量本地运行时用例 | 内置 WebView PHPSESSID 自动回退、手动设置优先、同步写入偏好、退出后无会话 | **4/4 通过** |
 | 1.6.1 画师全集端到端网络探针 | 计划覆盖筛选方式、直达、独立详情、29 话章节、互不覆盖；在 1.6.1 构建后本机到 `www.pixiv.net` 连接超时，探针未完成 | **未完成（网络超时）**；身份/映射/特殊说明由 JUnit 覆盖 |
 | 仓库元数据校验 | 根 `scripts/verify-repo.ps1`：E-Hentai 两条 + Pixiv+ 两条的签名、包名、版本、`minSdk=21`、`extensionLib`、`contentWarning`（NSFW/MIXED）、`nsfw=1`、源 id、两套旧/新索引与图标 | **全部通过** |
-| 离线构建（1.6.2 / 1.4.1） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.2：176,937 字节，SHA-256 `9d988bf5…78c788`；1.4.1：181,033 字节，SHA-256 `dfdbb1e1…6c0a18d`；证书 `cf46498d…0cb044` |
-| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.1/2`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
+| 离线构建（1.6.3 / 1.4.2） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.3：176,937 字节，SHA-256 `b56f9c18…1d80ef`；1.4.2：181,033 字节，SHA-256 `f06f4664…fefab5`；证书 `cf46498d…0cb044` |
+| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.2/3`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
 | 标准 Gradle 构建（在线） | 依赖需从 Maven / Google 下载，本机下载过慢，已中止；未作为验收依据 | 未完成 |
 
 ### 测试夹具
@@ -36,6 +36,11 @@
 - **画师昵称搜索**：新增 `/ajax/search/users` JSON 解析（`users` / `page.userIds`），失败时回退到原网页 `__NEXT_DATA__`；两个解析器都有合成 JSON/HTML 测试（包括缺少 `userId` 的用户对象）。当前环境没有可用的真实 PHPSESSID，**未对登录后的该 JSON 接口做现网验证**，需要已在 Mihon 登录的用户实测。
 - **画师主页链接**：默认搜索现在返回「画师作品集」条目 + 该画师的独立作品（翻页继续加载）。已用 JVM 直接调用 `PixivCore.getSearchManga` 对公开画师 `https://www.pixiv.net/users/77563167` 实测：第 1 页 49 条（1 个 `/users/77563167` 画师条目 + 48 个 `/artworks/…` 独立作品），`hasNext=true`；第 2 页 48 条独立作品。**未在真机验证**。普通搜索无作品且已登录时会回退到画师昵称搜索，这条路径无真实登录态，**未做现网验证**；构建通过。
 - **筛选面板**：精简为 8 个控件、无顶部介绍/分隔线；相关 UI 结构测试已更新，28 个单元测试全部通过。
+
+## 1.6.3 / 1.4.2（画师输入统一）
+
+- 「画师作品」「搜索画师」「画师全集」统一支持昵称、主页链接、UID、@账号：新增 `isExplicitUserSelector` 区分明确用户选择器与普通昵称；纯文本优先按昵称查（已登录时），失败后再试 pixiv.me 账号解析；明确链接/UID 直接解析。
+- 单元测试 29/29 通过（新增选择器区分测试）。这些昵称解析路径需要真实登录态，**未做现网验证**；公开画师主页链接的默认搜索结果已在前一轮实测。
 
 ## 未在现网验证（缺少登录 Cookie / Android 设备）
 

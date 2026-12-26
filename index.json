@@ -38,10 +38,10 @@
   {
     "name": "Pixiv+ (1.4)",
     "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus.v14",
-    "apk": "tachiyomi-all.pixiv-plus-v1.4.1.apk",
+    "apk": "tachiyomi-all.pixiv-plus-v1.4.2.apk",
     "lang": "all",
-    "code": 2,
-    "version": "1.4.1",
+    "code": 3,
+    "version": "1.4.2",
     "nsfw": 1,
     "sources": [
       {
@@ -56,10 +56,10 @@
   {
     "name": "Pixiv+ (1.6)",
     "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus",
-    "apk": "tachiyomi-all.pixiv-plus-v1.6.2.apk",
+    "apk": "tachiyomi-all.pixiv-plus-v1.6.3.apk",
     "lang": "all",
-    "code": 3,
-    "version": "1.6.2",
+    "code": 4,
+    "version": "1.6.3",
     "nsfw": 1,
     "sources": [
       {

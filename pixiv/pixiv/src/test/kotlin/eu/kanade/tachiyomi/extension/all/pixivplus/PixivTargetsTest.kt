@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.extension.all.pixivplus
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PixivTargetsTest {
@@ -81,6 +83,17 @@ class PixivTargetsTest {
         )
         assertNull(parseArtworkSelector("not-an-id"))
         assertNull(parseUserSelector("not a user"))
+    }
+
+    @Test
+    fun `explicit user selectors are distinguished from plain nicknames`() {
+        assertTrue(isExplicitUserSelector("https://www.pixiv.net/users/77563167"))
+        assertTrue(isExplicitUserSelector("@Mirarei"))
+        assertTrue(isExplicitUserSelector("77563167"))
+        assertTrue(isExplicitUserSelector("user:Mirarei"))
+        assertFalse(isExplicitUserSelector("Mirarei"))
+        assertFalse(isExplicitUserSelector("Mirarei 🎶"))
+        assertFalse(isExplicitUserSelector(""))
     }
 
     @Test
