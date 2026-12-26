@@ -1,4 +1,28 @@
-# E-Hentai (Mihon / Tachimanga extension)
+# Mihon Extensions: E-Hentai & Pixiv+
+
+本仓库同时维护两个 [Mihon](https://mihon.app)（Tachiyomi 分支）/ Tachimanga 目录源扩展，共用同一个扩展仓库：
+
+| 扩展 | 版本 | 适用 | 内容警告 | 文档 |
+|---|---|---|---|---|
+| **E-Hentai** | 1.4.7 / 1.6.0 | 1.4：旧分支/Tachimanga；1.6：Mihon 0.20+ | NSFW | 本文件下方 |
+| **Pixiv+** | 1.6.1 | Mihon 0.20+ / 0.21+（extensions-lib 1.6） | MIXED | [`pixiv/README.md`](pixiv/README.md) · [筛选说明](pixiv/docs/FILTERS.md) |
+
+- 扩展仓库地址（Mihon 0.21 会自动跟 `index.min.json → repo.json → index.v2.json`）：
+  `https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/index.min.json`
+- 签名证书 SHA-256：`cf46498d7bf8b712d57b07864dbf46edd42fb5a74da7f5945fc75003620cb044`（仓库内所有 APK 使用同一把 key；改版后安装/信任仍按它校验）
+- 现在安装列表里有三条：`E-Hentai (1.4)`、`E-Hentai (1.6)`、`Pixiv+`。E-Hentai 两个版本选一个即可；`Pixiv+` 仅支持 Mihon 0.20+。
+
+## Pixiv+（v1.6.1）
+
+独立的 pixiv 浏览扩展（包名 `eu.kanade.tachiyomi.extension.all.pixivplus`，源语言 `all`，Tachiyomi label `Tachiyomi: Pixiv+`）。
+
+- **11 种浏览方式、33 个筛选项**：搜索（标签/标题/作者/日期/尺寸/AI/原创/漫画语言等）、13 种排行榜、最新、画师主页、**画师全集独立条目**、收藏、关注动态、发现、合集、画师搜索、相关推荐。
+- **自动同步 Mihon 内置浏览器登录**：从内置 WebView 的 `CookieManager` 读取 `PHPSESSID`；设置页还有「从内置浏览器同步登录」一键写入；手动 PHPSESSID 优先。
+- **画师全集**：独立的 `/artist-book/{uid}` 漫画条目，标题 `画师全集 · 画师名`，全部作品按话收录；和 `/users/{uid}` 画师主页、`/artworks/{id}` 单作品条目互不覆盖，可同时加入书库；简介开头有 `【画师全集 · 独立条目】` 说明。
+- versionCode `2`；APK：[`apk/tachiyomi-all.pixiv-plus-v1.6.1.apk`](apk/tachiyomi-all.pixiv-plus-v1.6.1.apk)（SHA-256 `11b78a87d45012d3c9b7126e0a8b4c03172dd441c9ec84d1f0619626207a15a6`）。
+- 完整说明、安装、Cookie 步骤、限制和验证：见 [`pixiv/README.md`](pixiv/README.md)。
+
+## E-Hentai
 
 A [Mihon](https://mihon.app) (Tachiyomi fork) catalogue source for
 [e-hentai.org](https://e-hentai.org). NSFW content — use with the "Show NSFW
@@ -39,21 +63,22 @@ sources" option enabled.
 
 Mihon 0.20+ / Tachimanga 都只从**扩展仓库**安装（0.20.4 起扩展页已经没有「本地安装」入口）：
 
-1. 设置 → 浏览 → 内容警告：打开 **NSFW**。本扩展是 NSFW，不开这一项列表里就看不到它（0.21 起会把
-   未启用的内容警告过滤掉）。
+1. 设置 → 浏览 → 内容警告：E-Hentai 需要 **NSFW**，Pixiv+ 需要 **Mixed（混合）**。没启用的内容警告会被
+   0.21 过滤掉，列表里就看不到对应扩展。
 2. 扩展 → 右上角 `+` → 添加仓库：
    `https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/index.min.json`
    （Mihon 0.21 读到 `index.min.json` 后会自动跟到 `repo.json` → `index.v2.json`；Tachimanga 直接读 `index.min.json`）
-3. 列表里会出现两条，装**与你应用匹配的那一条**：
+3. 列表里会出现三条：
    - `E-Hentai (1.4)` —— Mihon / Tachimanga / 旧分支通用；
-   - `E-Hentai (1.6)` —— 仅 Mihon 0.20+（suspend API）。
+   - `E-Hentai (1.6)` —— 仅 Mihon 0.20+（suspend API）；
+   - `Pixiv+`（1.6.1）—— 仅 Mihon 0.20+ / 0.21+，内容警告 MIXED。
 4. 装完即信任：APK 签名与仓库公布的 `signingKey` 一致，不再需要逐个点「信任」。
-5. 浏览 → 源列表里出现 **E-Hentai (EN)** 即可使用。
+5. 浏览 → 源列表里出现 **E-Hentai (EN)** 与 **Pixiv+ (ALL)** 即可使用。Pixiv+ 的登录、筛选和画师全集用法见 [`pixiv/README.md`](pixiv/README.md)。
 
 > 在同一个应用里两个版本**装一个就够**（功能相同、源 id 相同，只是扩展列表里会看到两条）。
 > Tachimanga 请装 1.4 版：1.6 版用的是它不认识的 suspend API。
 
-## 偏好设置 (Preferences)
+## E-Hentai 偏好设置 (Preferences)
 
 在 Mihon 的扩展详情页打开「设置」：
 
@@ -82,7 +107,7 @@ Mihon 0.20+ / Tachimanga 都只从**扩展仓库**安装（0.20.4 起扩展页�
     默认 **0.5 秒**，可选 0 / 0.25 / 1 / 2 秒。间隔由所有并发下载共用；图片 CDN 不受影响。
     站点按 IP 限流，下载较多时建议 1–2 秒。
 
-## 已知限制 (Known limitations)
+## E-Hentai 已知限制 (Known limitations)
 
 - **1.4 / 1.6 两个构建共用同一个源 id**：换版本后书库与偏好都还在，但**同一个应用里两个都装**时
   它们是同一个源的两种实现，装一个就够（扩展列表里会出现 `E-Hentai` 与 `E-Hentai (1.6)` 两条）。
@@ -121,6 +146,13 @@ ehentai-v16/src/main/kotlin/eu/kanade/tachiyomi/extension/en/ehentai/v16/
 1.6 版把每个 1.4 的 `xxxRequest/xxxParse` 对接到 `suspend` 接口（`getPopularManga` /
 `getSearchManga` / `getMangaUpdate` / `getPageList` / `getImageUrl`），解析、筛选、偏好、拦截器
 一行都没复制；站点改版仍然只改 `Constants.kt` + `EhentaiParsers.kt`。
+
+### Pixiv+
+
+独立的 Android library 工程位于 [`pixiv/`](pixiv/README.md)，Gradle 模块为 `:pixiv`；源码在
+`pixiv/pixiv/src/main/kotlin/eu/kanade/tachiyomi/extension/all/pixivplus/`，测试在 `pixiv/pixiv/src/test/`。
+已签名 APK、扩展图标和仓库索引统一放在根目录 `apk/`、`icon/`、`index*.json`、`repo.json`（与 E-Hentai 共用同一个仓库和签名）。
+仓库内三条扩展的签名、版本与索引一致性可用 `pwsh -NoProfile -File scripts\verify-repo.ps1` 一键校验。
 
 ## 致谢 / Credits
 

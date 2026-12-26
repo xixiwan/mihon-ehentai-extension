@@ -1,6 +1,6 @@
 {
-  "name": "E-Hentai",
-  "badgeLabel": "E-Hentai",
+  "name": "E-Hentai & Pixiv+",
+  "badgeLabel": "E-Hentai & Pixiv+",
   "signingKey": "cf46498d7bf8b712d57b07864dbf46edd42fb5a74da7f5945fc75003620cb044",
   "contact": {
     "website": "https://github.com/xixiwan/mihon-ehentai-extension",
@@ -45,6 +45,26 @@
             "name": "E-Hentai (1.6)",
             "language": "en",
             "homeUrl": "https://e-hentai.org"
+          }
+        ]
+      },
+      {
+        "name": "Pixiv+",
+        "packageName": "eu.kanade.tachiyomi.extension.all.pixivplus",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/apk/tachiyomi-all.pixiv-plus-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/icon/eu.kanade.tachiyomi.extension.all.pixivplus.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": 2,
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": 3247493766528330448,
+            "name": "Pixiv+",
+            "language": "all",
+            "homeUrl": "https://www.pixiv.net"
           }
         ]
       }

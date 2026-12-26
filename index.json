@@ -1,20 +1,56 @@
-{
-  "name": "E-Hentai",
-  "pkg": "eu.kanade.tachiyomi.extension.en.ehentai",
-  "apk": "tachiyomi-en.ehentai-v1.4.7.apk",
-  "lang": "en",
-  "code": 7,
-  "version": "1.4.7",
-  "nsfw": 1,
-  "hasReadme": true,
-  "hasChangelog": false,
-  "sources": [
-    {
-      "name": "E-Hentai",
-      "lang": "en",
-      "id": 57122881048805941,
-      "baseUrl": "https://e-hentai.org",
-      "versionId": 1
-    }
-  ]
-}
+[
+  {
+    "name": "E-Hentai (1.4)",
+    "pkg": "eu.kanade.tachiyomi.extension.en.ehentai",
+    "apk": "tachiyomi-en.ehentai-v1.4.7.apk",
+    "lang": "en",
+    "code": 7,
+    "version": "1.4.7",
+    "nsfw": 1,
+    "sources": [
+      {
+        "name": "E-Hentai",
+        "lang": "en",
+        "id": 57122881048805941,
+        "baseUrl": "https://e-hentai.org",
+        "versionId": 1
+      }
+    ]
+  },
+  {
+    "name": "E-Hentai (1.6)",
+    "pkg": "eu.kanade.tachiyomi.extension.en.ehentai.v16",
+    "apk": "tachiyomi-en.ehentai-v1.6.0.apk",
+    "lang": "en",
+    "code": 1,
+    "version": "1.6.0",
+    "nsfw": 1,
+    "sources": [
+      {
+        "name": "E-Hentai (1.6)",
+        "lang": "en",
+        "id": 57122881048805941,
+        "baseUrl": "https://e-hentai.org",
+        "versionId": 1
+      }
+    ]
+  },
+  {
+    "name": "Pixiv+",
+    "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus",
+    "apk": "tachiyomi-all.pixiv-plus-v1.6.1.apk",
+    "lang": "all",
+    "code": 2,
+    "version": "1.6.1",
+    "nsfw": 1,
+    "sources": [
+      {
+        "name": "Pixiv+",
+        "lang": "all",
+        "id": 3247493766528330448,
+        "baseUrl": "https://www.pixiv.net",
+        "versionId": 1
+      }
+    ]
+  }
+]

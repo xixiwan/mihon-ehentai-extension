@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="tachiyomi.extension" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Tachiyomi: Pixiv+">
+
+        <meta-data
+            android:name="tachiyomix.name"
+            android:value="Pixiv+" />
+
+        <!-- Relative to applicationId: eu.kanade.tachiyomi.extension.all.pixivplus.PixivPlus -->
+        <meta-data
+            android:name="tachiyomi.extension.class"
+            android:value=".PixivPlus" />
+
+        <!-- Mixed safe/NSFW source. The app applies its content-warning setting. -->
+        <meta-data
+            android:name="tachiyomi.extension.nsfw"
+            android:value="1" />
+
+        <!-- ContentWarning: SAFE=0, MIXED=1, NSFW=2 -->
+        <meta-data
+            android:name="tachiyomix.contentWarning"
+            android:value="1" />
+
+        <meta-data
+            android:name="tachiyomix.extensionLib"
+            android:value="1.6" />
+
+    </application>
+
+</manifest>

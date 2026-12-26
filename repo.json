@@ -1,8 +1,8 @@
 {
   "index_v2": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/index.v2.json",
   "meta": {
-    "name": "E-Hentai (Mihon extension)",
-    "shortName": "E-Hentai",
+    "name": "Mihon Extensions: E-Hentai & Pixiv+",
+    "shortName": "E-Hentai & Pixiv+",
     "website": "https://github.com/xixiwan/mihon-ehentai-extension",
     "signingKeyFingerprint": "cf46498d7bf8b712d57b07864dbf46edd42fb5a74da7f5945fc75003620cb044"
   }
