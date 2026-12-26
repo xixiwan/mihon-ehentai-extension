@@ -196,6 +196,7 @@ internal class PixivPreferences(private val preferences: SharedPreferences) {
         private const val PREF_LATEST_TYPE = "pixiv_plus_latest_type"
         private const val PREF_MAX_USER_WORKS = "pixiv_plus_max_user_works"
         private const val DEFAULT_MAX_USER_WORKS = "300"
+        private const val PREF_ARTIST_CACHE_PREFIX = "pixiv_plus_artist_cache_"
 
         private val IMAGE_QUALITIES = setOf(
             IMAGE_QUALITY_ORIGINAL,
@@ -209,6 +210,13 @@ internal class PixivPreferences(private val preferences: SharedPreferences) {
         )
         private val RANKING_CONTENTS = arrayOf("all", "illust", "manga", "ugoira")
         private val LATEST_TYPES = arrayOf("all", "illust", "manga", "ugoira")
+    }
+
+    fun readArtistWorksCache(userId: String): String? =
+        preferences.getString("$PREF_ARTIST_CACHE_PREFIX$userId", null)
+
+    fun writeArtistWorksCache(userId: String, json: String) {
+        preferences.edit().putString("$PREF_ARTIST_CACHE_PREFIX$userId", json).apply()
     }
 
     /**

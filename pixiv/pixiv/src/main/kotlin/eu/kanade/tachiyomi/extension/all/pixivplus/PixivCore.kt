@@ -567,10 +567,86 @@ internal class PixivCore(
     }
 
     private suspend fun fetchArtistChapters(userId: String): List<SChapter> {
-        val works = fetchAllUserWorks(userId, prefs.maxUserWorks)
+        val works = fetchArtistWorks(userId)
         return works.mapIndexed { index, artwork ->
             artwork.toUserChapter((works.size - index).toFloat())
         }
+    }
+
+    /**
+     * Cached chapter-list fetch. After the first full fetch, only the newest
+     * server pages are requested until an already-cached work is reached, so a
+     * normal refresh costs one page instead of ten-plus. A full rebuild still
+     * happens when the work limit changes and once a week for deleted works.
+     */
+    private suspend fun fetchArtistWorks(userId: String): List<PixivArtwork> {
+        val limit = prefs.maxUserWorks
+        val now = System.currentTimeMillis()
+        val cached = prefs.readArtistWorksCache(userId)?.let(::decodeArtistWorksCache)
+        if (cached != null && cached.maxWorks == limit) {
+            val age = now - cached.updatedAtMs
+            if (age in 0 until ARTIST_CACHE_FRESH_MS) return cached.works
+            val fullAge = now - cached.fullAtMs
+            if (cached.works.isNotEmpty() && fullAge in 0 until ARTIST_CACHE_FULL_REFRESH_MS) {
+                return try {
+                    refreshArtistWorks(userId, cached, limit, now)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Site temporarily unavailable: keep showing the last good list.
+                    cached.works
+                }
+            }
+        }
+        val works = fetchAllUserWorks(userId, limit)
+        prefs.writeArtistWorksCache(userId, encodeArtistWorksCache(ArtistWorksCache(works, now, now, limit)))
+        return works
+    }
+
+    private suspend fun refreshArtistWorks(
+        userId: String,
+        cached: ArtistWorksCache,
+        limit: Int,
+        now: Long,
+    ): List<PixivArtwork> {
+        val cachedIds = cached.works.mapTo(HashSet()) { it.id }
+        val newWorks = ArrayList<PixivArtwork>()
+        val newIds = HashSet<String>()
+        var reachedOverlap = false
+        var exhausted = false
+        var page = 1
+        while (page <= USER_WORKS_HARD_PAGE_CAP) {
+            val rows = fetchUserWorksRawPage(userId, page)
+            if (rows == null) {
+                exhausted = true
+                break
+            }
+            var hit = false
+            for (artwork in rows) {
+                if (artwork.id in cachedIds) {
+                    hit = true
+                    break
+                }
+                if (newIds.add(artwork.id)) newWorks.add(artwork)
+            }
+            if (hit) {
+                reachedOverlap = true
+                break
+            }
+            if (limit > 0 && newWorks.size >= limit) break
+            page++
+        }
+        if (newWorks.isEmpty() && !reachedOverlap) return cached.works
+
+        val merged = if (!reachedOverlap && exhausted) newWorks else newWorks + cached.works
+        val limited = merged.distinctBy { it.id }.let { if (limit > 0) it.take(limit) else it }
+        prefs.writeArtistWorksCache(
+            userId,
+            encodeArtistWorksCache(
+                ArtistWorksCache(limited, updatedAtMs = now, fullAtMs = cached.fullAtMs, maxWorks = limit),
+            ),
+        )
+        return limited
     }
 
     private fun applySeriesDetails(

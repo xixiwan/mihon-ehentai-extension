@@ -40,7 +40,7 @@
     "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus.v14",
     "apk": "tachiyomi-all.pixiv-plus-v1.4.4.apk",
     "lang": "all",
-    "code": 5,
+    "code": 6,
     "version": "1.4.4",
     "nsfw": 1,
     "sources": [
@@ -58,7 +58,7 @@
     "pkg": "eu.kanade.tachiyomi.extension.all.pixivplus",
     "apk": "tachiyomi-all.pixiv-plus-v1.6.5.apk",
     "lang": "all",
-    "code": 6,
+    "code": 7,
     "version": "1.6.5",
     "nsfw": 1,
     "sources": [

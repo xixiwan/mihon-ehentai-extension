@@ -11,7 +11,7 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.all.pixivplus.v14"
         minSdk = 21
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         // Leading 1.4: legacy extension loaders read the API level from it.
         versionName = "1.4.4"
     }
@@ -85,6 +85,7 @@ dependencies {
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 }
+
 
 
 

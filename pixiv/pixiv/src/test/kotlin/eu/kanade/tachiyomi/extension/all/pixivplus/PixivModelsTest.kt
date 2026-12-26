@@ -232,6 +232,20 @@ class PixivModelsTest {
     }
 
     @Test
+    fun `artist works cache round trips and rejects malformed data`() {
+        val works = listOf(
+            PixivArtwork(id = "1", title = "Alpha", kind = 1, pageCount = 3, uploadTimeMs = 1_234L),
+            PixivArtwork(id = "2", title = "", kind = 0, pageCount = 1, uploadTimeMs = 5_678L),
+        )
+        val cache = ArtistWorksCache(works, updatedAtMs = 10_000L, fullAtMs = 9_000L, maxWorks = 300)
+        val decoded = decodeArtistWorksCache(encodeArtistWorksCache(cache))
+        assertEquals(cache, decoded)
+        assertNull(decodeArtistWorksCache("not json"))
+        assertNull(decodeArtistWorksCache("""{"version":99}"""))
+        assertNull(decodeArtistWorksCache("""{"version":1}"""))
+    }
+
+    @Test
     fun `user-search next data parsing tolerates missing users and missing ids`() {
         val html = """
             <html><body>

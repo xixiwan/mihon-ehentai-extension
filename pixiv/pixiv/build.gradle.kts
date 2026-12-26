@@ -11,7 +11,7 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.all.pixivplus"
         minSdk = 21
         targetSdk = 36
-        versionCode = 6
+        versionCode = 7
         // The leading 1.6 is what legacy extension loaders use to recognise the
         // extensions-lib API level. This build targets Mihon 0.20+ / 0.21+.
         versionName = "1.6.5"
@@ -84,6 +84,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     testImplementation("junit:junit:4.13.2")
 }
+
 
 
 

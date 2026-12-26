@@ -56,7 +56,7 @@
           "iconUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/icon/eu.kanade.tachiyomi.extension.all.pixivplus.v14.png"
         },
         "extensionLib": "1.4",
-        "versionCode": 5,
+        "versionCode": 6,
         "versionName": "1.4.4",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
@@ -76,7 +76,7 @@
           "iconUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/icon/eu.kanade.tachiyomi.extension.all.pixivplus.png"
         },
         "extensionLib": "1.6",
-        "versionCode": 6,
+        "versionCode": 7,
         "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [

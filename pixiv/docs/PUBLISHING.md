@@ -56,7 +56,7 @@ Pixiv+ 在 `index.v2.json` 的关键字段：
     "iconUrl": "https://raw.githubusercontent.com/xixiwan/mihon-ehentai-extension/main/icon/eu.kanade.tachiyomi.extension.all.pixivplus.png"
   },
   "extensionLib": "1.6",
-  "versionCode": 6,
+  "versionCode": 7,
   "versionName": "1.6.5",
   "contentWarning": "CONTENT_WARNING_MIXED",
   "sources": [
@@ -70,7 +70,7 @@ Pixiv+ 在 `index.v2.json` 的关键字段：
 }
 ```
 
-1.4 兼容版条目：`packageName = "eu.kanade.tachiyomi.extension.all.pixivplus.v14"`、`extensionLib = "1.4"`、`versionCode = 5`、`versionName = "1.4.4"`、`apkUrl = .../apk/tachiyomi-all.pixiv-plus-v1.4.4.apk`、`iconUrl = .../icon/eu.kanade.tachiyomi.extension.all.pixivplus.v14.png`，source id 同为 `3247493766528330448`。两个版本共用同一套核心逻辑。
+1.4 兼容版条目：`packageName = "eu.kanade.tachiyomi.extension.all.pixivplus.v14"`、`extensionLib = "1.4"`、`versionCode = 6`、`versionName = "1.4.4"`、`apkUrl = .../apk/tachiyomi-all.pixiv-plus-v1.4.4.apk`、`iconUrl = .../icon/eu.kanade.tachiyomi.extension.all.pixivplus.v14.png`，source id 同为 `3247493766528330448`。两个版本共用同一套核心逻辑。
 
 源 id 的生成规则与 `HttpSource.generateId` 相同：`md5("pixiv+/all/1")` 前 8 字节并清除最高位 = `3247493766528330448`。不要改 `name` / `lang` / `versionId`，否则书库条目会断链。
 
@@ -104,6 +104,7 @@ pwsh -NoProfile -File scripts\verify-repo.ps1
 2. 重新签名构建对应版本，放到根 `apk/`。
 3. 按上面“更新索引”改根目录三个 JSON。
 4. 运行 `scripts\verify-repo.ps1`，再按发布清单推送。
+
 
 
 
