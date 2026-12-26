@@ -112,7 +112,7 @@ internal class PixivCore(
 
     private suspend fun searchPage(page: Int, query: String, f: PixivFilters): MangasPage {
         parseQueryLookup(query.trim())?.let { lookup ->
-            return MangasPage(listOf(resolveLookup(lookup)), false)
+            return lookupSearchPage(page, lookup)
         }
 
         if (query.isBlank() && f.isDefaultSearch()) {
@@ -142,7 +142,46 @@ internal class PixivCore(
                 rows.mapNotNull(::parseArtwork)
             }
         }
-        return MangasPage(result.items.map { it.toSManga() }, result.hasNext)
+        val items = result.items.map { it.toSManga() }
+        if (items.isEmpty() && page == 1 && query.isNotBlank() && prefs.hasSession) {
+            // A name like "Mirarei" is not a tag/title, so the artwork search
+            // returns nothing. Fall back to the artist search once before
+            // telling the user there are no results.
+            val artists = try {
+                searchUsers(query.trim(), 1).users
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (artists.isNotEmpty()) return MangasPage(artists.map { it.toSManga() }, false)
+        }
+        return MangasPage(items, result.hasNext)
+    }
+
+    /**
+     * Pasting an artist URL is a request to browse that artist, not just to
+     * create one book. Return both the artist entry (all works as chapters) and
+     * the first page's individual artworks; scrolling fills more artworks.
+     */
+    private suspend fun lookupSearchPage(page: Int, lookup: PixivLookup): MangasPage = when (lookup) {
+        is PixivLookup.UserId -> userLinkSearchPage(page, lookup.id)
+        is PixivLookup.UserAccount -> userLinkSearchPage(page, resolveAccount(lookup.account))
+        else -> MangasPage(listOf(resolveLookup(lookup)), false)
+    }
+
+    private suspend fun userLinkSearchPage(page: Int, userId: String): MangasPage {
+        val user = fetchUser(userId)
+        val result = pagedArtworks(
+            page = page,
+            key = FeedKey(BrowseMode.SEARCH, target = "user-link:$userId"),
+            accept = { true },
+        ) { serverPage ->
+            fetchUserWorksRawPage(userId, serverPage)
+        }
+        val works = result.items.map { it.toSManga() }
+        val items = if (page == 1) listOf(user.toSManga()) + works else works
+        return MangasPage(items, result.hasNext)
     }
 
     private suspend fun rankingFromFilters(page: Int, f: PixivFilters): MangasPage {
@@ -213,7 +252,7 @@ internal class PixivCore(
         val raw = f.userTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "画师作品：请在「用户目标」填 pixiv 用户 ID、@账号 或 https://www.pixiv.net/users/数字 主页链接。",
+                "画师作品：请在顶部搜索框填 pixiv 用户 ID、@账号 或 https://www.pixiv.net/users/数字 主页链接。",
             )
         }
         val lookup = parseUserSelector(raw) ?: throw PixivException(
@@ -234,11 +273,14 @@ internal class PixivCore(
 
     private suspend fun bookmarksFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
         requireSession("用户收藏")
-        val targetId = if (f.userTarget.isBlank()) {
+        val queryTrim = query.trim()
+        val queryUser = queryTrim.takeIf { it.isNotBlank() }?.let(::parseUserSelector)
+        val rawTarget = f.userTarget.ifBlank { if (queryUser != null) queryTrim else "" }
+        val targetId = if (rawTarget.isBlank()) {
             resolveSelfUserId()
         } else {
-            val lookup = parseUserSelector(f.userTarget) ?: throw PixivException(
-                "用户收藏：无法识别用户目标「${f.userTarget}」。请填数字 UID、@账号 或主页链接。",
+            val lookup = parseUserSelector(rawTarget) ?: throw PixivException(
+                "用户收藏：无法识别用户「$rawTarget」。请填数字 UID、@账号 或主页链接。",
             )
             resolveUserLookup(lookup)
         }
@@ -246,11 +288,11 @@ internal class PixivCore(
         if (f.bookmarkRest == BookmarkRestFilter.PRIVATE) {
             val selfId = resolveSelfUserId()
             if (targetId != selfId) {
-                throw PixivException("私密收藏只能查看自己的账号。请把「用户目标」留空或填写自己的用户 ID，或改用「公开收藏」。")
+                throw PixivException("私密收藏只能查看自己的账号。请在搜索框填自己的主页链接，或改用「公开收藏」。")
             }
         }
 
-        val tag = query.trim()
+        val tag = if (queryUser != null) "" else queryTrim
         val local = f.localArtworkFilter()
         val result = pagedArtworks(
             page = page,
@@ -305,7 +347,7 @@ internal class PixivCore(
         val raw = f.seriesTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "合集系列：请在「合集目标」填系列 ID，或 https://www.pixiv.net/user/画师ID/series/系列ID 链接。",
+                "合集系列：请在顶部搜索框填系列 ID，或 https://www.pixiv.net/user/画师ID/series/系列ID 链接。",
             )
         }
         val lookup = parseSeriesSelector(raw) ?: throw PixivException(
@@ -314,12 +356,40 @@ internal class PixivCore(
         return MangasPage(listOf(fetchSeriesInfo(lookup.id).toSManga()), false)
     }
 
-    private suspend fun userSearchFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
-        requireSession("画师搜索")
-        val term = query.trim().ifBlank { f.userTarget }
-        if (term.isBlank()) {
-            throw PixivException("搜索画师：请在顶部搜索框输入画师昵称（也可以填在「用户目标」里）。")
+    private data class UserSearchResult(val users: List<PixivUser>, val hasNext: Boolean)
+
+    /**
+     * Preferred artist search: the JSON endpoint behind the desktop search page.
+     * Returns null when the request/shape fails so the caller can use HTML.
+     */
+    private suspend fun fetchUserSearchApi(term: String, page: Int): UserSearchResult? {
+        val url = baseUrl.toHttpUrl().newBuilder()
+            .addPathSegment("ajax")
+            .addPathSegment("search")
+            .addPathSegment("users")
+            .addQueryParameter("nick", term)
+            .addQueryParameter("s_mode", "s_usr")
+            .addQueryParameter("i", "1")
+            .addQueryParameter("p", page.toString())
+            .addQueryParameter("lang", "zh")
+            .build()
+        return try {
+            val body = apiObject(url, "画师搜索")
+            val hasShape = body.arr("users") != null || body.obj("page")?.arr("userIds") != null
+            if (!hasShape) return null
+            val users = parseUserSearchApi(body)
+            val total = body.obj("page")?.int("total")
+            val hasNext = users.size >= 10 && (total == null || page * 10 < total)
+            UserSearchResult(users, hasNext)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Fall back to the HTML page below; it also gives the login hint.
+            null
         }
+    }
+
+    private suspend fun fetchUserSearchHtml(term: String, page: Int): UserSearchResult {
         val url = baseUrl.toHttpUrl().newBuilder()
             .addPathSegment("search")
             .addPathSegment("users")
@@ -337,16 +407,27 @@ internal class PixivCore(
             )
         }
         val users = parseUserSearchPage(response.text)
-        // The server page size for artist search has changed before; mirror
-        // upstream's behaviour and let the next request be the end marker.
-        return MangasPage(users.map { it.toSManga() }, users.isNotEmpty())
+        return UserSearchResult(users, users.size >= 10)
+    }
+
+    private suspend fun searchUsers(term: String, page: Int): UserSearchResult =
+        fetchUserSearchApi(term, page) ?: fetchUserSearchHtml(term, page)
+
+    private suspend fun userSearchFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
+        requireSession("画师搜索")
+        val term = query.trim().ifBlank { f.userTarget }
+        if (term.isBlank()) {
+            throw PixivException("搜索画师：请在顶部搜索框输入画师昵称。")
+        }
+        val result = searchUsers(term, page)
+        return MangasPage(result.users.map { it.toSManga() }, result.hasNext)
     }
 
     private suspend fun relatedFromFilters(page: Int, query: String, f: PixivFilters): MangasPage {
         val raw = f.artworkTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "相关推荐：请在「作品目标」填一个 pixiv 作品 ID（如 153607983），或粘贴作品链接。",
+                "相关推荐：请在顶部搜索框填一个 pixiv 作品 ID（如 153607983），或粘贴作品链接。",
             )
         }
         val lookup = parseArtworkSelector(raw) ?: throw PixivException(
@@ -373,8 +454,8 @@ internal class PixivCore(
         val raw = f.userTarget.ifBlank { query.trim() }
         if (raw.isBlank()) {
             throw PixivException(
-                "画师全集：请在「用户目标」填 pixiv 用户 ID、@账号 或主页链接；" +
-                    "也可以在搜索框输入 artistbook:1039353 或 artistbook:@账号。",
+                "画师全集：请在顶部搜索框填 pixiv 用户 ID、@账号 或主页链接；" +
+                    "也可以输入 artistbook:1039353 或 artistbook:@账号。",
             )
         }
         val artistBookLookup = parseQueryLookup(raw) as? PixivLookup.ArtistBook
@@ -834,8 +915,8 @@ internal class PixivCore(
         val id = self?.str("id") ?: self?.str("userId") ?: self?.str("user_id")
         if (id.isNullOrBlank()) {
             throw PixivException(
-                "无法从登录 Cookie 自动识别你的 pixiv 用户 ID。请在「用户目标」中填写自己的数字 UID" +
-                    "（打开 https://www.pixiv.net/users/你的UID 可查看），或改用公开收藏。",
+                "无法从登录 Cookie 自动识别你的 pixiv 用户 ID。请在搜索框填自己的 pixiv 主页链接" +
+                    "（https://www.pixiv.net/users/你的UID）后再试，或改用公开收藏。",
             )
         }
         selfUserIdCache[session] = id

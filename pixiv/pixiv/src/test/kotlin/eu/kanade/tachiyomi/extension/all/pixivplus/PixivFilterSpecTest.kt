@@ -24,12 +24,6 @@ class PixivFilterSpecTest {
         filter.state = value
     }
 
-    private fun PixivFilters.check(prefix: String, value: Boolean) {
-        @Suppress("UNCHECKED_CAST")
-        val filter = first { it.name.startsWith(prefix) } as Filter<Boolean>
-        filter.state = value
-    }
-
     @Test
     fun `default search spec builds a sane all-artworks request`() {
         val filters = PixivFilters()
@@ -63,126 +57,73 @@ class PixivFilterSpecTest {
     }
 
     @Test
-    fun `tag based searches append included and excluded tags to the word`() {
+    fun `tag based searches append excluded tags to the word`() {
         val filters = PixivFilters()
         filters.select("关键词匹配", MatchMode.PARTIAL_TAG)
-        filters.text("必须包含标签", "VOCALOID ボカロ")
         filters.text("排除标签", "R-18 漫画")
         assertFalse(filters.isDefaultSearch())
 
         val spec = filters.toSearchSpec("初音ミク")
-        assertEquals("初音ミク VOCALOID ボカロ -R-18 -漫画", spec.word)
+        assertEquals("初音ミク -R-18 -漫画", spec.word)
         assertEquals(MatchMode.PARTIAL_TAG, spec.matchMode)
-        assertEquals(listOf("VOCALOID", "ボカロ"), spec.filter.includeTags)
         assertEquals(listOf("R-18", "漫画"), spec.filter.excludeTags)
         val url = spec.buildUrl(1)
-        assertEquals("初音ミク VOCALOID ボカロ -R-18 -漫画", url.queryParameter("word"))
+        assertEquals("初音ミク -R-18 -漫画", url.queryParameter("word"))
         assertEquals("s_tag", url.queryParameter("s_mode"))
     }
 
     @Test
-    fun `title searches keep included tags local instead of changing the query`() {
+    fun `title searches keep excluded tags local instead of changing the query`() {
         val filters = PixivFilters()
         filters.select("关键词匹配", MatchMode.TITLE_CAPTION)
-        filters.text("必须包含标签", "VOCALOID ボカロ")
         filters.text("排除标签", "R-18 漫画")
         val spec = filters.toSearchSpec("初音ミク")
         assertEquals("初音ミク", spec.word)
         assertEquals("s_tc", spec.buildUrl(1).queryParameter("s_mode"))
-        assertEquals(listOf("VOCALOID", "ボカロ"), spec.filter.includeTags)
         assertEquals(listOf("R-18", "漫画"), spec.filter.excludeTags)
     }
 
     @Test
-    fun `empty keyword can be supplied by must-have tags`() {
-        val filters = PixivFilters()
-        filters.text("必须包含标签", "初音ミク VOCALOID")
-        val spec = filters.toSearchSpec("")
-        assertEquals("初音ミク VOCALOID", spec.word)
-    }
-
-    @Test
-    fun `manga search passes every server side search parameter`() {
+    fun `visible search filters build a manga request`() {
         val filters = PixivFilters()
         filters.select("作品类型", ContentType.MANGA)
         filters.select("排序", SortOrder.POPULAR)
         filters.select("内容分级", RatingFilter.R18)
         filters.select("AI 作品", AiFilter.EXCLUDE_GENERATED)
-        filters.select("漫画语言", WorkLangFilter.JA)
-        filters.text("制作工具", "Photoshop")
-        filters.select("发布时间", DateRangeFilter.CUSTOM)
-        filters.text("自定义起始日期", "2026-01-02")
-        filters.text("自定义结束日期", "2026-02-03")
-        filters.text("最小宽度", "1000")
-        filters.text("最大宽度", "4000")
-        filters.text("最小高度", "500")
-        filters.text("最大高度", "3000")
-        filters.select("画幅", AspectFilter.LANDSCAPE)
-        filters.text("最少收藏数", "100")
-        filters.text("最多收藏数", "5000")
-        filters.check("仅原创作品", true)
-        filters.text("必须包含标签", "foo")
-        filters.text("最少页数", "2")
-        filters.text("最多页数", "5")
-        filters.text("包含作者", "alice")
-        filters.text("排除作者", "bob")
-        filters.text("限定作者", "123")
+        filters.text("排除标签", "R-18")
 
         val spec = filters.toSearchSpec("miku")
-        assertEquals("miku foo", spec.word)
+        assertEquals("miku -R-18", spec.word)
         assertEquals("manga", spec.bodyKey)
         assertEquals("manga", spec.searchPath)
         assertTrue(spec.rating.requiresLogin)
-        assertTrue(spec.onlyOriginal)
-        assertEquals("Photoshop", spec.tool)
-        assertEquals("ja", spec.workLang)
-        assertEquals("2026-01-02", spec.dateStart)
-        assertEquals("2026-02-03", spec.dateEnd)
-        assertEquals(1000, spec.widthMin)
-        assertEquals(4000, spec.widthMax)
-        assertEquals(500, spec.heightMin)
-        assertEquals(3000, spec.heightMax)
-        assertEquals("0.5", spec.aspect.ratio)
-        assertEquals(100, spec.minBookmarks)
-        assertEquals(5000, spec.maxBookmarks)
-        assertEquals(listOf("foo"), spec.filter.includeTags)
-        assertEquals(listOf("alice"), spec.filter.authorInclude)
-        assertEquals(listOf("bob"), spec.filter.authorExclude)
-        assertEquals("123", spec.filter.authorId)
-        assertEquals(2, spec.filter.minPages)
-        assertEquals(5, spec.filter.maxPages)
+        assertEquals(listOf("R-18"), spec.filter.excludeTags)
 
         val url = spec.buildUrl(3)
-        assertEquals(listOf("ajax", "search", "manga", "miku foo"), url.pathSegments)
+        assertEquals(listOf("ajax", "search", "manga", "miku -R-18"), url.pathSegments)
         assertEquals("s_tag_full", url.queryParameter("s_mode"))
         assertEquals("popular_d", url.queryParameter("order"))
         assertEquals("r18", url.queryParameter("mode"))
         assertEquals("1", url.queryParameter("ai_type"))
         assertEquals("zh", url.queryParameter("lang"))
         assertEquals("3", url.queryParameter("p"))
-        assertEquals("2026-01-02", url.queryParameter("scd"))
-        assertEquals("2026-02-03", url.queryParameter("ecd"))
-        assertEquals("1000", url.queryParameter("wlt"))
-        assertEquals("4000", url.queryParameter("wgt"))
-        assertEquals("500", url.queryParameter("hlt"))
-        assertEquals("3000", url.queryParameter("hgt"))
-        assertEquals("0.5", url.queryParameter("ratio"))
-        assertEquals("Photoshop", url.queryParameter("tool"))
-        assertEquals("ja", url.queryParameter("work_lang"))
-        assertEquals("100", url.queryParameter("blt"))
-        assertEquals("5000", url.queryParameter("bgt"))
+        assertNull(url.queryParameter("scd"))
+        assertNull(url.queryParameter("wlt"))
+        assertNull(url.queryParameter("ratio"))
+        assertNull(url.queryParameter("tool"))
+        assertNull(url.queryParameter("work_lang"))
+        assertNull(url.queryParameter("blt"))
         assertNull(url.queryParameter("type"))
 
         val matching = PixivArtwork(
             id = "1", title = "t", kind = 1, xRestrict = 1, aiType = 1,
-            tags = listOf("miku", "foo"), authorName = "alice", authorAccount = "alice",
-            authorId = "123", pageCount = 3, isOriginal = true,
+            tags = listOf("miku"), pageCount = 3,
         )
         assertTrue(spec.matches(matching))
-        assertFalse(spec.matches(matching.copy(isOriginal = false)))
         assertFalse(spec.matches(matching.copy(aiType = 2)))
         assertTrue(spec.matches(matching.copy(xRestrict = 2)))
         assertFalse(spec.matches(matching.copy(kind = 0)))
+        assertFalse(spec.matches(matching.copy(tags = listOf("R-18"))))
     }
 
     @Test
@@ -226,34 +167,9 @@ class PixivFilterSpecTest {
     }
 
     @Test
-    fun `invalid filter input fails with readable messages instead of silently searching`() {
-        val filters = PixivFilters()
-        assertThrows(IllegalArgumentException::class.java) { filters.toSearchSpec("") }
-
-        filters.text("最小宽度", "abc")
-        val badWidth = assertThrows(IllegalArgumentException::class.java) { filters.toSearchSpec("miku") }
-        assertTrue(badWidth.message.orEmpty().contains("最小宽度"))
-
-        val fresh = PixivFilters()
-        fresh.text("最少页数", "5")
-        fresh.text("最多页数", "2")
-        val badPages = assertThrows(IllegalArgumentException::class.java) { fresh.toSearchSpec("miku") }
-        assertTrue(badPages.message.orEmpty().contains("页数"))
-
-        val badDate = PixivFilters()
-        badDate.select("发布时间", DateRangeFilter.CUSTOM)
-        badDate.text("自定义起始日期", "2026-02-30")
-        assertThrows(IllegalArgumentException::class.java) { badDate.toSearchSpec("miku") }
-
-        val reversedDate = PixivFilters()
-        reversedDate.select("发布时间", DateRangeFilter.CUSTOM)
-        reversedDate.text("自定义起始日期", "2026-03-01")
-        reversedDate.text("自定义结束日期", "2026-02-01")
-        assertThrows(IllegalArgumentException::class.java) { reversedDate.toSearchSpec("miku") }
-
-        val badAuthor = PixivFilters()
-        badAuthor.text("限定作者", "abc")
-        assertThrows(IllegalArgumentException::class.java) { badAuthor.toSearchSpec("miku") }
+    fun `empty search keyword fails with a readable message`() {
+        val error = assertThrows(IllegalArgumentException::class.java) { PixivFilters().toSearchSpec("") }
+        assertTrue(error.message.orEmpty().contains("搜索关键词"))
     }
 
     @Test
@@ -267,6 +183,10 @@ class PixivFilterSpecTest {
         val list = FilterList(filters)
         assertSame(filters, list.asPixivFilters())
         assertEquals(BrowseMode.entries.size, (list.first { it.name == "浏览方式" } as Filter.Select<*>).values.size)
-        assertEquals(1, list.count { it is Filter.Header && it.name.startsWith("Pixiv+ ·") })
+        assertEquals(
+            listOf("浏览方式", "作品类型", "关键词匹配", "排序", "内容分级", "AI 作品", "排除标签（空格分隔）", "排行榜类型"),
+            list.map { it.name },
+        )
+        assertTrue(list.none { it is Filter.Header || it is Filter.Separator })
     }
 }

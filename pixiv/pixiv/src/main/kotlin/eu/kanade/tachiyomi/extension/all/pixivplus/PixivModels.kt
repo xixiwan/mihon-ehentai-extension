@@ -221,8 +221,8 @@ private fun parseSeriesNav(obj: JsonObject): PixivSeriesNav? {
     return null
 }
 
-internal fun parseUser(obj: JsonObject): PixivUser? {
-    val id = obj.str("userId") ?: obj.str("user_id") ?: obj.str("id") ?: return null
+internal fun parseUser(obj: JsonObject, fallbackId: String? = null): PixivUser? {
+    val id = obj.str("userId") ?: obj.str("user_id") ?: obj.str("id") ?: fallbackId ?: return null
     val name = obj.str("name") ?: obj.str("userName") ?: obj.str("user_name") ?: "用户 $id"
     return PixivUser(
         id = id,
@@ -297,10 +297,30 @@ internal fun parseUserSearchPage(html: String): List<PixivUser> {
     val users = pageProps.obj("userData")?.obj("users") ?: return emptyList()
     val ids = pageProps.arr("userIds")?.mapNotNull { it.primitiveText() }.orEmpty()
     return if (ids.isNotEmpty()) {
-        ids.mapNotNull { id -> users.obj(id)?.let(::parseUser) }
+        ids.map { id ->
+            users.obj(id)?.let { parseUser(it, id) } ?: PixivUser(id = id, name = "用户 $id")
+        }
     } else {
         users.values.mapNotNull { (it as? JsonObject)?.let(::parseUser) }
     }
+}
+
+/**
+ * Parses `/ajax/search/users` JSON (`body.users` + `body.page.userIds`).
+ * The array may omit fields present in the user detail API, so the matching
+ * page id is used as a fallback and missing names get a readable placeholder.
+ */
+internal fun parseUserSearchApi(body: JsonObject): List<PixivUser> {
+    val rawUsers = body.arr("users")?.mapNotNull { it as? JsonObject }.orEmpty()
+    val ids = body.obj("page")?.arr("userIds")?.mapNotNull { it.primitiveText() }.orEmpty()
+    if (ids.isNotEmpty()) {
+        val byId = rawUsers.mapNotNull { parseUser(it) }.associateBy { it.id }
+        return ids.mapIndexed { index, id ->
+            byId[id] ?: rawUsers.getOrNull(index)?.let { parseUser(it, id) }
+                ?: PixivUser(id = id, name = "用户 $id")
+        }
+    }
+    return rawUsers.mapNotNull { parseUser(it) }
 }
 
 /** Extracts a user id from a pixiv.me redirect target path, used as a fallback helper. */

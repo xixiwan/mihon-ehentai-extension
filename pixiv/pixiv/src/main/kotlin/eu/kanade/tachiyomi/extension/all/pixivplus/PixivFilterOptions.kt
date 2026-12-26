@@ -1,16 +1,16 @@
 package eu.kanade.tachiyomi.extension.all.pixivplus
 
 internal enum class BrowseMode(val label: String) {
-    SEARCH("搜索作品（使用全部筛选）"),
+    SEARCH("搜索作品"),
     RANKING("排行榜"),
     LATEST("最新投稿"),
-    USER("画师作品（用户主页）"),
+    USER("画师作品（填链接、UID 或 @账号）"),
     BOOKMARKS("用户收藏（需登录）"),
     FOLLOWING("关注动态（需登录）"),
     DISCOVERY("发现推荐"),
-    SERIES("合集系列"),
-    USER_SEARCH("搜索画师（需登录）"),
-    RELATED("相关推荐"),
+    SERIES("合集系列（填链接或 ID）"),
+    USER_SEARCH("搜索画师（填昵称，需登录）"),
+    RELATED("相关推荐（填作品链接或 ID）"),
     ARTIST_BOOK("画师全集（独立总集条目）"),
 }
 

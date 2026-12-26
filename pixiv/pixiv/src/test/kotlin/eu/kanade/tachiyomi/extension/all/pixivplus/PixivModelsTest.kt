@@ -252,16 +252,41 @@ class PixivModelsTest {
             </body></html>
         """.trimIndent()
         val users = parseUserSearchPage(html)
-        assertEquals(1, users.size)
+        assertEquals(listOf("101", "999"), users.map { it.id })
         assertEquals("101", users.first().id)
         assertEquals("Alice", users.first().name)
         assertEquals("alice", users.first().account)
+        assertEquals("用户 999", users.last().name)
 
         val withoutIdsJson = """{"props":{"pageProps":{"userData":{"users":{"2":{"userId":"2","name":"Bob"},"1":{"userId":"1","name":"Ann"}}}}}}"""
         val withoutIds = """<html><body><script id="__NEXT_DATA__" type="application/json">$withoutIdsJson</script></body></html>"""
         val mapped = parseUserSearchPage(withoutIds)
         assertEquals(listOf("2", "1"), mapped.map { it.id })
         assertEquals(emptyList<PixivUser>(), parseUserSearchPage("<html></html>"))
+    }
+
+    @Test
+    fun `artist search api response keeps page order and tolerates missing user fields`() {
+        val body = parseJsonObject(
+            """
+            {
+              "users":[
+                {"userId":"101","name":"Alice","imageBig":"https://i.pximg.net/a.png"},
+                {"name":"Bob"}
+              ],
+              "page":{"userIds":[101,202],"total":2}
+            }
+            """.trimIndent(),
+        )
+        val users = parseUserSearchApi(body)
+        assertEquals(listOf("101", "202"), users.map { it.id })
+        assertEquals("Alice", users[0].name)
+        assertEquals("Bob", users[1].name)
+
+        val idsOnly = parseJsonObject("""{"page":{"userIds":[303,404],"total":2}}""")
+        assertEquals(listOf("303", "404"), parseUserSearchApi(idsOnly).map { it.id })
+        assertEquals("用户 303", parseUserSearchApi(idsOnly).first().name)
+        assertEquals(emptyList<PixivUser>(), parseUserSearchApi(parseJsonObject("{}")))
     }
 
     @Test

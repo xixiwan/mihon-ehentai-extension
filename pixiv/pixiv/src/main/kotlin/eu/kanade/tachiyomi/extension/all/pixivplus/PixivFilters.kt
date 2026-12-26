@@ -11,8 +11,8 @@ private class TextFilter(name: String, state: String = "") : Filter.Text(name, s
 private class CheckFilter(name: String, state: Boolean = false) : Filter.CheckBox(name, state)
 
 /**
- * The filter sheet. Keep the number/order of filters stable: the host app
- * persists filter states against their indices.
+ * The user-facing filter sheet. Only the frequently used controls are added to
+ * the list; the remaining fields remain as defaults for the search builder.
  */
 internal class PixivFilters : MutableList<Filter<*>> by mutableListOf() {
 
@@ -33,11 +33,11 @@ internal class PixivFilters : MutableList<Filter<*>> by mutableListOf() {
         MatchMode.entries.map { it.label }.toTypedArray(),
     )
     private val sortOrderFilter = SelectFilter(
-        "排序（仅搜索；热门类需 Premium）",
+        "排序",
         SortOrder.entries.map { it.label }.toTypedArray(),
     )
     private val ratingFilter = SelectFilter(
-        "内容分级（除排行榜外）",
+        "内容分级",
         RatingFilter.entries.map { it.label }.toTypedArray(),
     )
     private val aiFilter = SelectFilter(
@@ -91,67 +91,16 @@ internal class PixivFilters : MutableList<Filter<*>> by mutableListOf() {
     )
 
     init {
-        add(Filter.Header("Pixiv+ · 搜索、排行、画师、收藏、合集、发现，一处浏览 pixiv（含 R-18，扩展为 MIXED 内容）"))
-        add(
-            Filter.Header(
-                "搜索框可直接粘贴 pixiv.net 链接，或输入快捷指令：aid:作品ID、user:用户ID或@账号、series:合集ID。" +
-                    "画师主页链接、收藏页链接也可识别。画师全集可用 artistbook:用户ID/@账号 或筛选里的「画师全集」方式。",
-            ),
-        )
+        // Keep the sheet short: only frequently used controls are shown.
+        // The other fields stay as defaults for the search builder.
         add(browseModeFilter)
-
-        add(Filter.Header("▼ 目标（只作用于对应的浏览方式）"))
-        add(userTargetFilter)
-        add(seriesTargetFilter)
-        add(artworkTargetFilter)
-
-        add(Filter.Separator())
-        add(Filter.Header("▼ 搜索设置（主要作用于「搜索作品」）"))
         add(contentTypeFilter)
         add(matchModeFilter)
         add(sortOrderFilter)
         add(ratingFilter)
         add(aiFilter)
-        add(workLangFilter)
-        add(toolFilter)
-
-        add(Filter.Separator())
-        add(Filter.Header("▼ 本地精确筛选（标签 / 作者 / 分级 / AI / 页数；除排行榜外的作品列表均会再过滤）"))
-        add(includeTagsFilter)
         add(excludeTagsFilter)
-        add(authorIncludeFilter)
-        add(authorExcludeFilter)
-        add(authorIdFilter)
-        add(minPagesFilter)
-        add(maxPagesFilter)
-
-        add(Filter.Separator())
-        add(Filter.Header("▼ 日期、尺寸与收藏数（仅「搜索作品」提交给站点）"))
-        add(dateRangeFilter)
-        add(dateFromFilter)
-        add(dateToFilter)
-        add(widthMinFilter)
-        add(widthMaxFilter)
-        add(heightMinFilter)
-        add(heightMaxFilter)
-        add(aspectFilter)
-        add(minBookmarksFilter)
-        add(maxBookmarksFilter)
-        add(onlyOriginalFilter)
-
-        add(Filter.Separator())
-        add(Filter.Header("▼ 排行榜 / 最新投稿 / 收藏 / 发现 专属选项"))
         add(rankingModeFilter)
-        add(rankingDateFilter)
-        add(bookmarkOrderFilter)
-        add(bookmarkRestFilter)
-        add(
-            Filter.Header(
-                "提示：排行榜的 R-18 请在「排行榜类型」中选（排行榜不使用本地筛选）。" +
-                    "其他模式：日期/尺寸/工具/语言/收藏数/仅原创只作用于搜索；收藏把搜索词当收藏标签；" +
-                    "收藏、关注、R-18 与画师搜索需要登录。",
-            ),
-        )
     }
 
     val browseMode: BrowseMode get() = BrowseMode.entries[browseModeFilter.state]

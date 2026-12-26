@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $workspaceRoot = Split-Path $projectRoot -Parent
-$outApk = Join-Path $workspaceRoot "apk\tachiyomi-all.pixiv-plus-v1.4.0.apk"
+$outApk = Join-Path $workspaceRoot "apk\tachiyomi-all.pixiv-plus-v1.4.1.apk"
 $work = Join-Path $projectRoot "build\offline-v14"
 $classesDir = Join-Path $work "classes"
 
@@ -115,7 +115,7 @@ $manifest = $manifest.Replace($anchor, '<manifest xmlns:android="http://schemas.
 if ($LASTEXITCODE -ne 0) { Fail "aapt2 compile 失败。" }
 & $aapt2 link -o (Join-Path $work "base.apk") -I $androidJar `
     --manifest (Join-Path $work "AndroidManifest.xml") (Join-Path $work "res.zip") `
-    --min-sdk-version 21 --target-sdk-version 36 --version-code 1 --version-name "1.4.0"
+    --min-sdk-version 21 --target-sdk-version 36 --version-code 2 --version-name "1.4.1"
 if ($LASTEXITCODE -ne 0) { Fail "aapt2 link 失败。" }
 
 Write-Host "== 4/6 组装 APK =="
@@ -147,6 +147,7 @@ $size = (Get-Item $outApk).Length
 Write-Host "APK : $outApk"
 Write-Host "大小: $size 字节"
 Write-Host "SHA-256: $sha"
+
 
 
 

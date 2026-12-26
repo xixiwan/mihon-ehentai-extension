@@ -1,6 +1,6 @@
 # Mihon 0.21 装不上扩展：原因、修复、以及 1.4 / 1.6 双版本
 
-> 2026-12-26 更新：本仓库已新增 **Pixiv+ 1.6.1**（独立包名、extensions-lib 1.6、MIXED 内容警告），详见 [`pixiv/README.md`](pixiv/README.md)。Pixiv+ 与 E-Hentai 共用同一个 `signingKey`；下面关于 E-Hentai 1.4 / 1.6 双版本的说明仍然适用。
+> 2026-12-26 更新：本仓库已新增 **Pixiv+ 1.6.2**（及 1.4 兼容版；独立包名、MIXED 内容警告），详见 [`pixiv/README.md`](pixiv/README.md)。Pixiv+ 与 E-Hentai 共用同一个 `signingKey`；下面关于 E-Hentai 1.4 / 1.6 双版本的说明仍然适用。
 
 对应 issue：[xixiwan/mihon-ehentai-extension#6](https://github.com/xixiwan/mihon-ehentai-extension/issues/6)
 
