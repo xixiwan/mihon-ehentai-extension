@@ -6,14 +6,14 @@
 
 | 验证 | 内容 | 结果 |
 |---|---|---|
-| JUnit 单元测试 | **30 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/画师搜索 Next 数据与 JSON 用户搜索）、目标与快捷指令、画师选择器、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份、画师缓存 JSON 往返 | **30/30 通过** |
+| JUnit 单元测试 | **31 个测试**：真实 API 响应夹具解析（桌面/触屏/排行榜/详情/合集/用户/页面/Ugoira/画师搜索 Next 数据与 JSON 用户搜索、关注画师 JSON）、目标与快捷指令、画师选择器、PHPSESSID 解析、筛选规范与 URL、日期范围与错误输入、自适应分页、画师全集的独立身份、画师缓存 JSON 往返 | **31/31 通过** |
 | 现网 API 冒烟探针 | 36 项：默认搜索 1/2 页、illustrations 端点、AI 排除、安全分级、宽度、日期、排行榜、最新三类、画师作品、96 部合集游标、相关推荐 init + `illust_ids[]` 编码、发现、页面、Ugoira、pixiv.me、匿名画师搜索重定向 | **36/36 通过** |
 | 源层现网运行时探针（1.6.0 基线） | 52 项：在 JVM 中用最小 `Application` / `NetworkHelper` 替身注册 Injekt，实际调用 `PixivPlus` 的 `getPopularManga` / `getLatestUpdates` / `getSearchManga`（当时 10 种模式）/ `getMangaUpdate` / `getPageList` / `imageRequest`；覆盖直达、筛选、分页、画师/合集详情、多图、Ugoira 首帧、未登录门禁等 | **52/52 通过** |
 | 1.6.1 增量本地运行时用例 | 内置 WebView PHPSESSID 自动回退、手动设置优先、同步写入偏好、退出后无会话 | **4/4 通过** |
 | 1.6.1 画师全集端到端网络探针 | 计划覆盖筛选方式、直达、独立详情、29 话章节、互不覆盖；在 1.6.1 构建后本机到 `www.pixiv.net` 连接超时，探针未完成 | **未完成（网络超时）**；身份/映射/特殊说明由 JUnit 覆盖 |
 | 仓库元数据校验 | 根 `scripts/verify-repo.ps1`：E-Hentai 两条 + Pixiv+ 两条的签名、包名、版本、`minSdk=21`、`extensionLib`、`contentWarning`（NSFW/MIXED）、`nsfw=1`、源 id、两套旧/新索引与图标 | **全部通过** |
-| 离线构建（1.6.5 / 1.4.4） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.5：176,937 字节，SHA-256 `53cde43e…c56525`；1.4.4：181,033 字节，SHA-256 `59817a7e…553e2a`；证书 `cf46498d…0cb044` |
-| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.4/6`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
+| 离线构建（1.6.6 / 1.4.5） | `pixiv/scripts/build-offline.ps1` 与 `build-offline-v14.ps1`（从仓库根运行）：Kotlin 2.4.0 编译 → jar → D8（min-api 21）→ aapt2 → zipalign → apksigner（v1+v2）；**全程不联网下载** | **成功**；1.6.6：176,937 字节，SHA-256 `3675d5e3…0bb1f9`；1.4.5：181,033 字节，SHA-256 `c4a28f30…d8652b`；证书 `cf46498d…0cb044` |
+| 1.4 兼容版 API 检查 | `extensions-lib 1.4.4` 编译；清单 `minSdk=21`、`extensionLib=1.4`、version `1.4.5/7`、包名 `...pixivplus.v14`；1.4 DEX 中 `SMangaUpdate` / `getSourcePreferences` 等 1.6-only 引用数量为 0 | **通过** |
 | 标准 Gradle 构建（在线） | 依赖需从 Maven / Google 下载，本机下载过慢，已中止；未作为验收依据 | 未完成 |
 
 ### 测试夹具
@@ -54,6 +54,12 @@
 - 画师章节列表加入本地 SharedPreferences 缓存（`ArtistWorksCache` JSON）与增量刷新：2 分钟内直接使用缓存；否则只抓最新页直到遇到已缓存作品；每周一次全量校准；修改「画师主页最多加载作品数」会使缓存失效。
 - 用假 SharedPreferences + 真实 `PixivCore` 对公开画师 77563167 做 JVM 实测（测试客户端不带 500ms 限流拦截器）：首次全量 12 个请求 / 11.2 秒；紧接着再取 1 个请求 / 0.32 秒；把 `updatedAtMs` 改成 3 分钟前后做增量刷新 2 个请求 / 2.14 秒（含画师资料请求）。
 - 30 个单元测试通过（含缓存 JSON 往返），两个 APK 离线构建并过仓库校验；`versionCode` 仅内部提升（1.6.5: 7，1.4.4: 6），版本名和 Release 标签不变。
+
+## 1.6.6 / 1.4.5（关注画师）
+
+- 浏览方式新增「关注画师（画师全集，需登录）」：使用当前登录用户的 UID 调 `/ajax/user/{uid}/following?offset=…&limit=12&rest=show`，把返回的 `users` 映射为 `/artist-book/{uid}` 画师全集条目，`total` 决定是否还有下一页。`parseUser` 补充读取 `userComment`。
+- 用假 SharedPreferences + 假 HTTP 传输在 JVM 里验证了 `PixivCore.getSearchManga`：第一页 `offset=0&limit=12&rest=show` 返回 2 个画师全集条目且 `hasNext=true`，第二页请求 `offset=12` 返回 1 个条目且 `hasNext=false`，映射 URL 为 `/artist-book/101` 等；**没有真实关注账号，未对登录后的线上响应做实测**。
+- 31 个单元测试通过；两个 APK 离线构建并过仓库校验（1.6.6: versionCode 8，1.4.5: versionCode 7）。
 
 ## 未在现网验证（缺少登录 Cookie / Android 设备）
 

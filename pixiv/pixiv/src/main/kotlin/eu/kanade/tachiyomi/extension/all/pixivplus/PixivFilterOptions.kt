@@ -9,6 +9,7 @@ internal enum class BrowseMode(val label: String) {
     FOLLOWING("关注动态（需登录）"),
     SERIES("合集系列（填链接或 ID）"),
     ARTIST_BOOK("画师全集（昵称、链接、UID 或 @账号）"),
+    FOLLOWING_ARTISTS("关注画师（画师全集，需登录）"),
 }
 
 internal enum class ContentType(val label: String) {

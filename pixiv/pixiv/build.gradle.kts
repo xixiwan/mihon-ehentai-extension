@@ -11,10 +11,10 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.all.pixivplus"
         minSdk = 21
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         // The leading 1.6 is what legacy extension loaders use to recognise the
         // extensions-lib API level. This build targets Mihon 0.20+ / 0.21+.
-        versionName = "1.6.5"
+        versionName = "1.6.6"
     }
 
     compileOptions {
@@ -63,7 +63,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("tachiyomi-all.pixiv-plus-v1.6.5.apk")
+            output.outputFileName.set("tachiyomi-all.pixiv-plus-v1.6.6.apk")
         }
     }
 }
@@ -84,6 +84,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     testImplementation("junit:junit:4.13.2")
 }
+
 
 
 

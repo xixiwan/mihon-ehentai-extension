@@ -102,6 +102,7 @@ internal class PixivCore(
                 BrowseMode.FOLLOWING -> followingFromFilters(pageNo, f)
                 BrowseMode.SERIES -> seriesFromFilters(query, f)
                 BrowseMode.ARTIST_BOOK -> artistBookFromFilters(pageNo, query, f)
+                BrowseMode.FOLLOWING_ARTISTS -> followingArtistsFromFilters(pageNo)
             }
         }
 
@@ -329,6 +330,33 @@ internal class PixivCore(
             fetchFollowingRawPage(serverPage)
         }
         return MangasPage(result.items.map { it.toSManga() }, result.hasNext)
+    }
+
+    /**
+     * The accounts followed by the logged-in user, shown as independent
+     * artist-book entries (one page per 12 followed artists).
+     */
+    private suspend fun followingArtistsFromFilters(page: Int): MangasPage {
+        requireSession("关注画师")
+        val selfId = resolveSelfUserId()
+        val pageSize = 12
+        val offset = (page.coerceAtLeast(1) - 1) * pageSize
+        val url = baseUrl.toHttpUrl().newBuilder()
+            .addPathSegment("ajax")
+            .addPathSegment("user")
+            .addPathSegment(selfId)
+            .addPathSegment("following")
+            .addQueryParameter("offset", offset.toString())
+            .addQueryParameter("limit", pageSize.toString())
+            .addQueryParameter("rest", "show")
+            .build()
+        val body = apiObject(url, loginContext = "关注画师")
+        val rows = body.objects("users")
+        if (rows.isEmpty()) return MangasPage(emptyList(), false)
+        val users = rows.mapNotNull(::parseUser)
+        val total = body.int("total")
+        val hasNext = if (total != null) offset + rows.size < total else rows.size >= pageSize
+        return MangasPage(users.map { it.toArtistBookSManga() }, hasNext)
     }
 
     private suspend fun seriesFromFilters(query: String, f: PixivFilters): MangasPage {

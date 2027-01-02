@@ -183,7 +183,10 @@ class PixivFilterSpecTest {
         val list = FilterList(filters)
         assertSame(filters, list.asPixivFilters())
         assertEquals(
-            listOf("SEARCH", "RANKING", "LATEST", "USER", "BOOKMARKS", "FOLLOWING", "SERIES", "ARTIST_BOOK"),
+            listOf(
+                "SEARCH", "RANKING", "LATEST", "USER", "BOOKMARKS", "FOLLOWING", "SERIES", "ARTIST_BOOK",
+                "FOLLOWING_ARTISTS",
+            ),
             BrowseMode.entries.map { it.name },
         )
         assertEquals(BrowseMode.entries.size, (list.first { it.name == "浏览方式" } as Filter.Select<*>).values.size)

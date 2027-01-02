@@ -246,6 +246,30 @@ class PixivModelsTest {
     }
 
     @Test
+    fun `followed artists json maps to artist-book entries`() {
+        val body = parseJsonObject(
+            """
+            {
+              "users":[
+                {"userId":"101","userName":"Alice","profileImageUrl":"https://i.pximg.net/a.jpg","userComment":"hello"},
+                {"userId":"202","userName":"Bob"}
+              ],
+              "total":25
+            }
+            """.trimIndent(),
+        )
+        val users = body.objects("users").mapNotNull(::parseUser)
+        assertEquals(listOf("101", "202"), users.map { it.id })
+        assertEquals("Alice", users[0].name)
+        assertEquals("https://i.pximg.net/a.jpg", users[0].avatar)
+        assertEquals("hello", users[0].commentHtml)
+        val books = users.map { it.toArtistBookSManga() }
+        assertEquals("/artist-book/101", books[0].url)
+        assertEquals("画师全集 · Alice", books[0].title)
+        assertTrue(books[0].description.orEmpty().contains("hello"))
+    }
+
+    @Test
     fun `user-search next data parsing tolerates missing users and missing ids`() {
         val html = """
             <html><body>
